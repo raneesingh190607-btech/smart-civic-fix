@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart CivicFix</title>
+    <style>
+        :root { --primary: #2563eb; --bg: #f8fafc; --text: #1e293b; --card: #ffffff; }
+        body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 20px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .header { text-align: center; margin-bottom: 30px; }
+        .card { background: var(--card); padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        input, select, button { width: 100%; padding: 10px; margin: 8px 0; border: 1px solid #cbd5e1; border-radius: 4px; box-sizing: border-box; font-size: 16px;}
+        button { background: var(--primary); color: white; border: none; cursor: pointer; font-weight: bold; }
+        button:hover { background: #1d4ed8; }
+        .hidden { display: none; }
+        .badge { background: #dbeafe; color: #1e40af; padding: 4px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; }
+        .progress-bar { width: 100%; background: #e2e8f0; border-radius: 4px; height: 20px; margin-top: 10px; }
+        .progress-fill { height: 100%; background: #10b981; border-radius: 4px; text-align: center; color: white; font-size: 12px; line-height: 20px; transition: width 0.3s; }
+        .cluster { border-left: 4px solid #f59e0b; padding-left: 10px; margin: 10px 0; background: #fffbeb; padding: 10px; border-radius: 4px; }
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+        .tabs button { flex: 1; background: #e2e8f0; color: var(--text); }
+        .tabs button.active { background: var(--primary); color: white; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏙️ Smart CivicFix</h1>
+            <p>Easy Reporting and Tracking of Public Issues</p>
+        </div>
+
+        <div class="tabs">
+            <button id="tabCitizen" class="active" onclick="switchTab('citizen')">Citizen Portal</button>
+            <button id="tabAdmin" onclick="switchTab('admin')">Admin Dashboard</button>
+        </div>
+
+        <!-- CITIZEN PORTAL -->
+        <div id="citizenView">
+            <div class="card">
+                <h2>Report an Issue</h2>
+                <select id="issueType">
+                    <option value="Pothole">🕳️ Pothole</option>
+                    <option value="Garbage">🗑️ Garbage</option>
+                    <option value="Streetlight">💡 Broken Streetlight</option>
+                </select>
+                <input type="file" id="photoProof" accept="image/*">
+                <input type="text" id="location" placeholder="📍 Tag Location (e.g., Ward 4, Main St)" value="Ward 4, Main St">
+                <button onclick="submitReport()">Submit Report</button>
+            </div>
+
+            <div class="card" id="trackingCard" style="display:none;">
+                <h2>Track Status</h2>
+                <p>Your Tracking ID: <strong id="trackingIdDisplay"></strong></p>
+                <p>Status: <span id="statusDisplay" class="badge">Pending</span></p>
+                <div class="progress-bar">
+                    <div id="progressFill" class="progress-fill" style="width: 25%;">Pending</div>
+                </div>
+                <hr style="margin: 20px 0; border: 0; border-top: 1px solid #e2e8f0;">
+                <div class="cluster">
+                    <p><strong>Cluster Alert!</strong> 3 other citizens reported a Pothole here.</p>
+                    <button onclick="upvote()" style="background:#f59e0b; width: auto;">👆 I'm Affected Too</button>
+                    <p style="font-size: 12px; margin-top: 5px;">Upvote count: <strong id="upvoteCount">3</strong></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ADMIN DASHBOARD -->
+        <div id="adminView" class="hidden">
+            <div class="card">
+                <h2>Officer Dashboard</h2>
+                <p>Auto-ordered by priority and affected citizens.</p>
+                <table style="width: 100%; text-align: left; border-collapse: collapse;">
+                    <tr style="border-bottom: 1px solid #e2e8f0;">
+                        <th>ID</th><th>Issue</th><th>Location</th><th>Affected</th><th>Status Action</th>
+                    </tr>
+                    <tr>
+                        <td id="adminId">CF-001</td>
+                        <td id="adminIssue">Pothole</td>
+                        <td id="adminLoc">Ward 4, Main St</td>
+                        <td><strong>4</strong></td>
+                        <td>
+                            <select onchange="updateStatus(this.value)" style="margin:0; padding: 5px;">
+                                <option value="Pending">Pending</option>
+                                <option value="In Progress">In Progress</option>
+                                <option value="Resolved">Resolved</option>
+                            </select>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentId = "CF-" + Math.floor(Math.random() * 1000);
+
+        function switchTab(view) {
+            document.getElementById('citizenView').classList.add('hidden');
+            document.getElementById('adminView').classList.add('hidden');
+            document.getElementById('tabCitizen').classList.remove('active');
+            document.getElementById('tabAdmin').classList.remove('active');
+
+            if(view === 'citizen') {
+                document.getElementById('citizenView').classList.remove('hidden');
+                document.getElementById('tabCitizen').classList.add('active');
+            } else {
+                document.getElementById('adminView').classList.remove('hidden');
+                document.getElementById('tabAdmin').classList.add('active');
+            }
+        }
+
+        function submitReport() {
+            const type = document.getElementById('issueType').value;
+            const loc = document.getElementById('location').value;
+            
+            // Show tracking card
+            document.getElementById('trackingCard').style.display = 'block';
+            document.getElementById('trackingIdDisplay').innerText = currentId;
+            
+            // Update admin table behind the scenes
+            document.getElementById('adminId').innerText = currentId;
+            document.getElementById('adminIssue').innerText = type;
+            document.getElementById('adminLoc').innerText = loc;
+            
+            // Scroll to tracking
+            document.getElementById('trackingCard').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function upvote() {
+            let count = parseInt(document.getElementById('upvoteCount').innerText);
+            document.getElementById('upvoteCount').innerText = count + 1;
+            alert("Duplicate merged into cluster! Affected count increased.");
+        }
+
+        function updateStatus(status) {
+            const display = document.getElementById('statusDisplay');
+            const fill = document.getElementById('progressFill');
+            
+            display.innerText = status;
+            
+            if (status === "Pending") {
+                fill.style.width = "25%";
+                fill.style.background = "#ef4444";
+                fill.innerText = "Pending";
+            } else if (status === "In Progress") {
+                fill.style.width = "60%";
+                fill.style.background = "#f59e0b";
+                fill.innerText = "In Progress";
+            } else {
+                fill.style.width = "100%";
+                fill.style.background = "#10b981";
+                fill.innerText = "Resolved";
+            }
+            
+            alert("Status updated to: " + status + ". Citizen's progress bar updated live.");
+        }
+    </script>
+</body>
+</html>
