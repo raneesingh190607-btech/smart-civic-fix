@@ -4,9 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Smart CivicFix - Phase 3</title>
-    <!-- Adding Leaflet Map Library for Phase 3 -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     
     <style>
         :root { --primary: #2563eb; --bg: #f8fafc; --text: #1e293b; --card: #ffffff; }
@@ -25,14 +22,25 @@
         .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
         .tabs button { flex: 1; background: #e2e8f0; color: var(--text); }
         .tabs button.active { background: var(--primary); color: white; }
-        #map { height: 250px; width: 100%; border-radius: 8px; margin-top: 10px; z-index: 1; }
-        .photo-preview { max-width: 100%; height: auto; border-radius: 8px; margin-top: 10px; display: none; }
+        
+        /* Custom Map Style */
+        #map { height: 200px; width: 100%; border-radius: 8px; margin-top: 10px; background: #e5e7eb; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px solid #cbd5e1; position: relative; overflow: hidden;}
+        
+        /* Map Background Grid to look like a map */
+        #map::before { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-image: linear-gradient(#d1d5db 1px, transparent 1px), linear-gradient(90deg, #d1d5db 1px, transparent 1px); background-size: 20px 20px; opacity: 0.5; }
+        
+        .map-pin { width: 24px; height: 24px; background: #ef4444; border-radius: 50%; position: relative; z-index: 10; animation: pulse 1.5s infinite; border: 3px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.3); }
+        .map-text { z-index: 10; margin-top: 10px; font-weight: bold; color: #1e293b; background: white; padding: 4px 8px; border-radius: 4px; font-size: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); } 70% { box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+        
+        .photo-preview { max-width: 100%; max-height: 200px; object-fit: cover; border-radius: 8px; margin-top: 10px; display: none; }
         .sms-toast { position: fixed; top: 20px; right: 20px; background: #10b981; color: white; padding: 15px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); display: none; z-index: 9999; animation: slideIn 0.3s ease-out; }
         @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
     </style>
 </head>
 <body>
-    <!-- SMS Toast Notification -->
+    <!-- SMS Notification Popup -->
     <div id="smsToast" class="sms-toast">
         <strong>📱 SMS Alert Sent!</strong><br>
         <span id="smsMessage">Your issue status has changed.</span>
@@ -72,6 +80,7 @@
                     <button onclick="submitReport()">Submit Report</button>
                 </div>
 
+                <!-- TRACKING CARD -->
                 <div class="card" id="trackingCard" style="display:none;">
                     <h2>Track Status</h2>
                     <p>Your Tracking ID: <strong id="trackingIdDisplay"></strong></p>
@@ -80,12 +89,18 @@
                         <div id="progressFill" class="progress-fill" style="width: 25%;">Pending</div>
                     </div>
                     
-                    <h3 style="margin-top: 20px;">Uploaded Photo (Visible to Public & Officers):</h3>
+                    <h3 style="margin-top: 20px; font-size: 16px;">Uploaded Photo:</h3>
                     <img id="citizenPhotoPreview" class="photo-preview" style="display:block;">
 
-                    <div id="map"></div>
+                    <!-- CUSTOM MAP FALLBACK -->
+                    <h3 style="margin-top: 20px; font-size: 16px;">Location Map:</h3>
+                    <div id="map">
+                        <div class="map-pin"></div>
+                        <div class="map-text">📍 GPS: 29.0588, 76.0856 (Ward 4)</div>
+                    </div>
 
                     <hr style="margin: 20px 0; border: 0; border-top: 1px solid #e2e8f0;">
+                    
                     <div class="cluster">
                         <p><strong>Cluster Alert!</strong> 3 other citizens reported a Pothole here.</p>
                         <button onclick="upvote()" style="background:#f59e0b; width: auto;">👆 I'm Affected Too</button>
@@ -124,10 +139,8 @@
 
     <script>
         let currentId = "CF-" + Math.floor(Math.random() * 1000);
-        let map;
-        let marker;
 
-        // Simulate Login
+        // Login Logic
         function login(type) {
             document.getElementById('loginView').classList.add('hidden');
             document.getElementById('appView').classList.remove('hidden');
@@ -135,6 +148,7 @@
             if (type === 'citizen') switchTab('citizen');
         }
 
+        // Switch between tabs
         function switchTab(view) {
             document.getElementById('citizenView').classList.add('hidden');
             document.getElementById('adminView').classList.add('hidden');
@@ -144,103 +158,73 @@
             if(view === 'citizen') {
                 document.getElementById('citizenView').classList.remove('hidden');
                 document.getElementById('tabCitizen').classList.add('active');
-                if(map) map.invalidateSize(); // Fixes map loading issue when switching tabs
             } else {
                 document.getElementById('adminView').classList.remove('hidden');
                 document.getElementById('tabAdmin').classList.add('active');
             }
         }
 
-        // Phase 3: Photo Preview Logic
+        // Show Photo preview
         function previewPhoto(event) {
             const file = event.target.files[0];
             if (file) {
                 const reader = new FileReader();
                 reader.onload = function(e) {
-                    const imgData = e.target.result;
-                    // Save to local storage so it stays after refresh (Phase 2)
-                    localStorage.setItem('civicPhoto', imgData);
+                    localStorage.setItem('civicPhoto', e.target.result);
                 };
                 reader.readAsDataURL(file);
             }
         }
 
+        // Submit Report Logic
         function submitReport() {
             const type = document.getElementById('issueType').value;
             const loc = document.getElementById('location').value;
             const photoData = localStorage.getItem('civicPhoto');
 
-            // Show tracking card
             document.getElementById('trackingCard').style.display = 'block';
             document.getElementById('trackingIdDisplay').innerText = currentId;
-            
-            // Update admin table
             document.getElementById('adminId').innerText = currentId;
             document.getElementById('adminIssue').innerText = type;
             document.getElementById('adminLoc').innerText = loc;
 
-            // Show Photo on Citizen Side
+            // Show Photo
             if (photoData) {
                 document.getElementById('citizenPhotoPreview').src = photoData;
-                // Show Photo on Admin Side
                 const adminPhoto = document.getElementById('adminPhotoPreview');
                 adminPhoto.src = photoData;
                 adminPhoto.style.display = 'block';
             }
 
-            // Initialize Map (Phase 3)
-            if (!map) {
-                // Centering map near Haryana (Your location)
-                map = L.map('map').setView([29.0588, 76.0856], 13); 
-                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    attribution: '© OpenStreetMap'
-                }).addTo(map);
-            }
-            
-            // Add Pin
-            if (marker) map.removeLayer(marker);
-            marker = L.marker([29.0588, 76.0856]).addTo(map)
-                .bindPopup(`<b>${type}</b><br>${loc}`)
-                .openPopup();
-
-            // Reset map size to fix display bug
-            setTimeout(() => { map.invalidateSize(); }, 100);
-
             document.getElementById('trackingCard').scrollIntoView({ behavior: 'smooth' });
         }
 
+        // Upvote logic
         function upvote() {
             let count = parseInt(document.getElementById('upvoteCount').innerText);
             document.getElementById('upvoteCount').innerText = count + 1;
             alert("Duplicate merged into cluster! Affected count increased. Officer dashboard priority updated.");
         }
 
-        // Phase 3: Status Update + SMS Simulation
+        // Update Status & Trigger SMS
         function updateStatus(status) {
-            // Update Citizen UI
             const display = document.getElementById('statusDisplay');
             const fill = document.getElementById('progressFill');
             
             display.innerText = status;
             
             if (status === "Pending") {
-                fill.style.width = "25%";
-                fill.style.background = "#ef4444";
-                fill.innerText = "Pending";
+                fill.style.width = "25%"; fill.style.background = "#ef4444"; fill.innerText = "Pending";
                 display.style.background = "#fee2e2"; display.style.color = "#991b1b";
             } else if (status === "In Progress") {
-                fill.style.width = "60%";
-                fill.style.background = "#f59e0b";
-                fill.innerText = "In Progress";
+                fill.style.width = "60%"; fill.style.background = "#f59e0b"; fill.innerText = "In Progress";
                 display.style.background = "#fef3c7"; display.style.color = "#92400e";
             } else {
-                fill.style.width = "100%";
-                fill.style.background = "#10b981";
-                fill.innerText = "Resolved";
+                fill.style.width = "100%"; fill.style.background = "#10b981"; fill.innerText = "Resolved";
                 display.style.background = "#d1fae5"; display.style.color = "#065f46";
             }
 
-            // Trigger Fake SMS Alert (Phase 3)
+            // Trigger Fake SMS Alert
             const toast = document.getElementById('smsToast');
             document.getElementById('smsMessage').innerText = "Issue " + currentId + " is now: " + status;
             toast.style.display = 'block';
