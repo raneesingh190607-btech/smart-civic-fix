@@ -3,7 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Smart CivicFix</title>
+    <title>Smart CivicFix - Phase 3</title>
+    <!-- Adding Leaflet Map Library for Phase 3 -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
     <style>
         :root { --primary: #2563eb; --bg: #f8fafc; --text: #1e293b; --card: #ffffff; }
         body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 20px; }
@@ -11,89 +15,125 @@
         .header { text-align: center; margin-bottom: 30px; }
         .card { background: var(--card); padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 20px; }
         input, select, button { width: 100%; padding: 10px; margin: 8px 0; border: 1px solid #cbd5e1; border-radius: 4px; box-sizing: border-box; font-size: 16px;}
-        button { background: var(--primary); color: white; border: none; cursor: pointer; font-weight: bold; }
+        button { background: var(--primary); color: white; border: none; cursor: pointer; font-weight: bold; border-radius: 4px; }
         button:hover { background: #1d4ed8; }
         .hidden { display: none; }
         .badge { background: #dbeafe; color: #1e40af; padding: 4px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; }
         .progress-bar { width: 100%; background: #e2e8f0; border-radius: 4px; height: 20px; margin-top: 10px; }
-        .progress-fill { height: 100%; background: #10b981; border-radius: 4px; text-align: center; color: white; font-size: 12px; line-height: 20px; transition: width 0.3s; }
+        .progress-fill { height: 100%; background: #ef4444; border-radius: 4px; text-align: center; color: white; font-size: 12px; line-height: 20px; transition: width 0.3s; }
         .cluster { border-left: 4px solid #f59e0b; padding-left: 10px; margin: 10px 0; background: #fffbeb; padding: 10px; border-radius: 4px; }
         .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
         .tabs button { flex: 1; background: #e2e8f0; color: var(--text); }
         .tabs button.active { background: var(--primary); color: white; }
+        #map { height: 250px; width: 100%; border-radius: 8px; margin-top: 10px; z-index: 1; }
+        .photo-preview { max-width: 100%; height: auto; border-radius: 8px; margin-top: 10px; display: none; }
+        .sms-toast { position: fixed; top: 20px; right: 20px; background: #10b981; color: white; padding: 15px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); display: none; z-index: 9999; animation: slideIn 0.3s ease-out; }
+        @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
     </style>
 </head>
 <body>
+    <!-- SMS Toast Notification -->
+    <div id="smsToast" class="sms-toast">
+        <strong>📱 SMS Alert Sent!</strong><br>
+        <span id="smsMessage">Your issue status has changed.</span>
+    </div>
+
     <div class="container">
         <div class="header">
             <h1>🏙️ Smart CivicFix</h1>
-            <p>Easy Reporting and Tracking of Public Issues</p>
+            <p>Phase 3 Prototype: Live Maps, Photos & SMS Alerts</p>
         </div>
 
-        <div class="tabs">
-            <button id="tabCitizen" class="active" onclick="switchTab('citizen')">Citizen Portal</button>
-            <button id="tabAdmin" onclick="switchTab('admin')">Admin Dashboard</button>
+        <!-- LOGIN SCREEN -->
+        <div id="loginView" class="card">
+            <h2>Select Login Type</h2>
+            <button onclick="login('citizen')">Login as Citizen</button>
+            <button onclick="login('admin')" style="background: #475569;">Login as Officer (Admin)</button>
         </div>
 
-        <!-- CITIZEN PORTAL -->
-        <div id="citizenView">
-            <div class="card">
-                <h2>Report an Issue</h2>
-                <select id="issueType">
-                    <option value="Pothole">🕳️ Pothole</option>
-                    <option value="Garbage">🗑️ Garbage</option>
-                    <option value="Streetlight">💡 Broken Streetlight</option>
-                </select>
-                <input type="file" id="photoProof" accept="image/*">
-                <input type="text" id="location" placeholder="📍 Tag Location (e.g., Ward 4, Main St)" value="Ward 4, Main St">
-                <button onclick="submitReport()">Submit Report</button>
+        <!-- MAIN APP -->
+        <div id="appView" class="hidden">
+            <div class="tabs">
+                <button id="tabCitizen" class="active" onclick="switchTab('citizen')">Citizen Portal</button>
+                <button id="tabAdmin" onclick="switchTab('admin')">Admin Dashboard</button>
             </div>
 
-            <div class="card" id="trackingCard" style="display:none;">
-                <h2>Track Status</h2>
-                <p>Your Tracking ID: <strong id="trackingIdDisplay"></strong></p>
-                <p>Status: <span id="statusDisplay" class="badge">Pending</span></p>
-                <div class="progress-bar">
-                    <div id="progressFill" class="progress-fill" style="width: 25%;">Pending</div>
+            <!-- CITIZEN PORTAL -->
+            <div id="citizenView">
+                <div class="card">
+                    <h2>Report an Issue</h2>
+                    <select id="issueType">
+                        <option value="Pothole">🕳️ Pothole</option>
+                        <option value="Garbage">🗑️ Garbage</option>
+                        <option value="Streetlight">💡 Broken Streetlight</option>
+                    </select>
+                    <input type="file" id="photoProof" accept="image/*" onchange="previewPhoto(event)">
+                    <input type="text" id="location" placeholder="📍 Tag Location (e.g., Ward 4, Main St)" value="Ward 4, Main St">
+                    <button onclick="submitReport()">Submit Report</button>
                 </div>
-                <hr style="margin: 20px 0; border: 0; border-top: 1px solid #e2e8f0;">
-                <div class="cluster">
-                    <p><strong>Cluster Alert!</strong> 3 other citizens reported a Pothole here.</p>
-                    <button onclick="upvote()" style="background:#f59e0b; width: auto;">👆 I'm Affected Too</button>
-                    <p style="font-size: 12px; margin-top: 5px;">Upvote count: <strong id="upvoteCount">3</strong></p>
+
+                <div class="card" id="trackingCard" style="display:none;">
+                    <h2>Track Status</h2>
+                    <p>Your Tracking ID: <strong id="trackingIdDisplay"></strong></p>
+                    <p>Status: <span id="statusDisplay" class="badge" style="background:#fee2e2; color:#991b1b;">Pending</span></p>
+                    <div class="progress-bar">
+                        <div id="progressFill" class="progress-fill" style="width: 25%;">Pending</div>
+                    </div>
+                    
+                    <h3 style="margin-top: 20px;">Uploaded Photo (Visible to Public & Officers):</h3>
+                    <img id="citizenPhotoPreview" class="photo-preview" style="display:block;">
+
+                    <div id="map"></div>
+
+                    <hr style="margin: 20px 0; border: 0; border-top: 1px solid #e2e8f0;">
+                    <div class="cluster">
+                        <p><strong>Cluster Alert!</strong> 3 other citizens reported a Pothole here.</p>
+                        <button onclick="upvote()" style="background:#f59e0b; width: auto;">👆 I'm Affected Too</button>
+                        <p style="font-size: 12px; margin-top: 5px;">Upvote count: <strong id="upvoteCount">3</strong></p>
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <!-- ADMIN DASHBOARD -->
-        <div id="adminView" class="hidden">
-            <div class="card">
-                <h2>Officer Dashboard</h2>
-                <p>Auto-ordered by priority and affected citizens.</p>
-                <table style="width: 100%; text-align: left; border-collapse: collapse;">
-                    <tr style="border-bottom: 1px solid #e2e8f0;">
-                        <th>ID</th><th>Issue</th><th>Location</th><th>Affected</th><th>Status Action</th>
-                    </tr>
-                    <tr>
-                        <td id="adminId">CF-001</td>
-                        <td id="adminIssue">Pothole</td>
-                        <td id="adminLoc">Ward 4, Main St</td>
-                        <td><strong>4</strong></td>
-                        <td>
-                            <select onchange="updateStatus(this.value)" style="margin:0; padding: 5px;">
-                                <option value="Pending">Pending</option>
-                                <option value="In Progress">In Progress</option>
-                                <option value="Resolved">Resolved</option>
-                            </select>
-                        </td>
-                    </tr>
-                </table>
+            <!-- ADMIN DASHBOARD -->
+            <div id="adminView" class="hidden">
+                <div class="card">
+                    <h2>Officer Dashboard</h2>
+                    <p>Auto-ordered by priority and affected citizens.</p>
+                    <table style="width: 100%; text-align: left; border-collapse: collapse;">
+                        <tr style="border-bottom: 1px solid #e2e8f0;">
+                            <th>Photo</th><th>ID / Issue</th><th>Location</th><th>Affected</th><th>Status</th>
+                        </tr>
+                        <tr>
+                            <td><img id="adminPhotoPreview" style="width: 60px; height: 60px; object-fit: cover; border-radius: 4px; display: none;"></td>
+                            <td><strong id="adminId">-</strong><br><span id="adminIssue">-</span></td>
+                            <td id="adminLoc">-</td>
+                            <td><strong>4</strong></td>
+                            <td>
+                                <select id="adminStatusSelect" onchange="updateStatus(this.value)" style="margin:0; padding: 5px;">
+                                    <option value="Pending">Pending</option>
+                                    <option value="In Progress">In Progress</option>
+                                    <option value="Resolved">Resolved</option>
+                                </select>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
             </div>
         </div>
     </div>
 
     <script>
         let currentId = "CF-" + Math.floor(Math.random() * 1000);
+        let map;
+        let marker;
+
+        // Simulate Login
+        function login(type) {
+            document.getElementById('loginView').classList.add('hidden');
+            document.getElementById('appView').classList.remove('hidden');
+            if (type === 'admin') switchTab('admin');
+            if (type === 'citizen') switchTab('citizen');
+        }
 
         function switchTab(view) {
             document.getElementById('citizenView').classList.add('hidden');
@@ -104,36 +144,80 @@
             if(view === 'citizen') {
                 document.getElementById('citizenView').classList.remove('hidden');
                 document.getElementById('tabCitizen').classList.add('active');
+                if(map) map.invalidateSize(); // Fixes map loading issue when switching tabs
             } else {
                 document.getElementById('adminView').classList.remove('hidden');
                 document.getElementById('tabAdmin').classList.add('active');
             }
         }
 
+        // Phase 3: Photo Preview Logic
+        function previewPhoto(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const imgData = e.target.result;
+                    // Save to local storage so it stays after refresh (Phase 2)
+                    localStorage.setItem('civicPhoto', imgData);
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
         function submitReport() {
             const type = document.getElementById('issueType').value;
             const loc = document.getElementById('location').value;
-            
+            const photoData = localStorage.getItem('civicPhoto');
+
             // Show tracking card
             document.getElementById('trackingCard').style.display = 'block';
             document.getElementById('trackingIdDisplay').innerText = currentId;
             
-            // Update admin table behind the scenes
+            // Update admin table
             document.getElementById('adminId').innerText = currentId;
             document.getElementById('adminIssue').innerText = type;
             document.getElementById('adminLoc').innerText = loc;
+
+            // Show Photo on Citizen Side
+            if (photoData) {
+                document.getElementById('citizenPhotoPreview').src = photoData;
+                // Show Photo on Admin Side
+                const adminPhoto = document.getElementById('adminPhotoPreview');
+                adminPhoto.src = photoData;
+                adminPhoto.style.display = 'block';
+            }
+
+            // Initialize Map (Phase 3)
+            if (!map) {
+                // Centering map near Haryana (Your location)
+                map = L.map('map').setView([29.0588, 76.0856], 13); 
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '© OpenStreetMap'
+                }).addTo(map);
+            }
             
-            // Scroll to tracking
+            // Add Pin
+            if (marker) map.removeLayer(marker);
+            marker = L.marker([29.0588, 76.0856]).addTo(map)
+                .bindPopup(`<b>${type}</b><br>${loc}`)
+                .openPopup();
+
+            // Reset map size to fix display bug
+            setTimeout(() => { map.invalidateSize(); }, 100);
+
             document.getElementById('trackingCard').scrollIntoView({ behavior: 'smooth' });
         }
 
         function upvote() {
             let count = parseInt(document.getElementById('upvoteCount').innerText);
             document.getElementById('upvoteCount').innerText = count + 1;
-            alert("Duplicate merged into cluster! Affected count increased.");
+            alert("Duplicate merged into cluster! Affected count increased. Officer dashboard priority updated.");
         }
 
+        // Phase 3: Status Update + SMS Simulation
         function updateStatus(status) {
+            // Update Citizen UI
             const display = document.getElementById('statusDisplay');
             const fill = document.getElementById('progressFill');
             
@@ -143,17 +227,24 @@
                 fill.style.width = "25%";
                 fill.style.background = "#ef4444";
                 fill.innerText = "Pending";
+                display.style.background = "#fee2e2"; display.style.color = "#991b1b";
             } else if (status === "In Progress") {
                 fill.style.width = "60%";
                 fill.style.background = "#f59e0b";
                 fill.innerText = "In Progress";
+                display.style.background = "#fef3c7"; display.style.color = "#92400e";
             } else {
                 fill.style.width = "100%";
                 fill.style.background = "#10b981";
                 fill.innerText = "Resolved";
+                display.style.background = "#d1fae5"; display.style.color = "#065f46";
             }
-            
-            alert("Status updated to: " + status + ". Citizen's progress bar updated live.");
+
+            // Trigger Fake SMS Alert (Phase 3)
+            const toast = document.getElementById('smsToast');
+            document.getElementById('smsMessage').innerText = "Issue " + currentId + " is now: " + status;
+            toast.style.display = 'block';
+            setTimeout(() => { toast.style.display = 'none'; }, 4000);
         }
     </script>
 </body>
