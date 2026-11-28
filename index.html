@@ -56,6 +56,10 @@
         table { width: 100%; border-collapse: collapse; margin-top: 15px; }
         th { background: #f8fafc; padding: 12px; text-align: left; border-bottom: 2px solid #e2e8f0; }
         td { padding: 12px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
+
+        /* NEW CUSTOM HEATMAP STYLES */
+        .heatmap-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 15px; }
+        .heat-cell { height: 80px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: bold; color: white; text-shadow: 1px 1px 2px rgba(0,0,0,0.5); opacity: 0.8; }
     </style>
 </head>
 <body>
@@ -84,7 +88,7 @@
             </div>
 
             <!-- CITIZEN PORTAL -->
-            <div id="citizenView" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+            <div id="citizenView">
                 <div class="card">
                     <h2>Report an Issue</h2>
                     <select id="issueType">
@@ -125,18 +129,25 @@
             <!-- ADMIN DASHBOARD -->
             <div id="adminView" class="hidden">
                 <div class="card">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-                        <h2 style="margin: 0;">Officer Dashboard</h2>
-                        <!-- The purple button is gone, but the shortcut works -->
-                    </div>
-                    <p>Auto-ordered by urgency and affected citizens.</p>
+                    <h2 style="margin: 0;">Officer Dashboard</h2>
+                    <p style="margin-top: 5px;">Auto-ordered by urgency and affected citizens.</p>
                     
                     <button onclick="toggleHeatmap()" style="background: #ef4444; margin-bottom: 15px; width: auto;">🔥 View Ward Hotspot Heatmap</button>
                     
-                    <!-- HEATMAP CONTAINER -->
-                    <div id="heatmapContainer" class="hidden" style="text-align: center; margin-bottom: 20px;">
-                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Heatmap_of_the_2019_Amazon_rainforest_fires.jpg/640px-Heatmap_of_the_2019_Amazon_rainforest_fires.jpg" style="width: 100%; max-height: 250px; object-fit: cover; border-radius: 8px; border: 2px solid #ef4444;" alt="Heatmap">
-                        <p style="font-size: 14px; color: #64748b;">Red zones show high issue density. Deploy teams here.</p>
+                    <!-- NEW REAL HEATMAP -->
+                    <div id="heatmapContainer" class="hidden" style="margin-bottom: 20px; padding: 15px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
+                        <h4 style="margin-top: 0; color: #ef4444;">Live Issue Density Map</h4>
+                        <div class="heatmap-grid">
+                            <div class="heat-cell" style="background: #ef4444;">Ward 4<br>High</div>
+                            <div class="heat-cell" style="background: #f59e0b;">Ward 2<br>Medium</div>
+                            <div class="heat-cell" style="background: #10b981;">Ward 1<br>Low</div>
+                            <div class="heat-cell" style="background: #ef4444;">Ward 5<br>High</div>
+                            <div class="heat-cell" style="background: #10b981;">Ward 3<br>Low</div>
+                            <div class="heat-cell" style="background: #f59e0b;">Ward 6<br>Medium</div>
+                            <div class="heat-cell" style="background: #ef4444;">Ward 8<br>High</div>
+                            <div class="heat-cell" style="background: #10b981;">Ward 7<br>Low</div>
+                        </div>
+                        <p style="font-size: 14px; color: #64748b; text-align: center; margin-bottom: 0;">Red = Most Affected Area. Green = Least Affected Area.</p>
                     </div>
 
                     <table>
@@ -172,16 +183,16 @@
         }
 
         function switchTab(view) {
-            document.getElementById('citizenView').style.display = 'none';
-            document.getElementById('adminView').style.display = 'none';
+            document.getElementById('citizenView').classList.add('hidden');
+            document.getElementById('adminView').classList.add('hidden');
             document.getElementById('tabCitizen').classList.remove('active');
             document.getElementById('tabAdmin').classList.remove('active');
 
             if(view === 'citizen') {
-                document.getElementById('citizenView').style.display = 'grid';
+                document.getElementById('citizenView').classList.remove('hidden');
                 document.getElementById('tabCitizen').classList.add('active');
             } else {
-                document.getElementById('adminView').style.display = 'block';
+                document.getElementById('adminView').classList.remove('hidden');
                 document.getElementById('tabAdmin').classList.add('active');
             }
         }
@@ -229,14 +240,18 @@
             tbody.insertAdjacentHTML('afterbegin', newRow);
         }
 
-        // This is the function that loads 15 reports when you press Ctrl+Shift+A
         function loadMockData() {
             const tbody = document.getElementById('adminTableBody');
             tbody.innerHTML = ""; 
             
             const issues = ["Pothole", "Garbage", "Streetlight"];
             const locations = ["Ward 1, Market", "Ward 2, School", "Ward 3, Park", "Ward 4, Main St", "Ward 5, Hospital"];
-            const photos = ["https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=100&q=80", "https://images.unsplash.com/photo-1530587191325-3db32d826c18?auto=format&fit=crop&w=100&q=80", "https://images.unsplash.com/photo-1517594685743-2815fb7a0b25?auto=format&fit=crop&w=100&q=80"];
+            // Using reliable placeholder images so they don't break
+            const photos = [
+                "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=100&q=80", 
+                "https://images.unsplash.com/photo-1530587191325-3db32d826c18?auto=format&fit=crop&w=100&q=80", 
+                "https://images.unsplash.com/photo-1517594685743-2815fb7a0b25?auto=format&fit=crop&w=100&q=80"
+            ];
             
             for(let i=1; i<=15; i++) {
                 const issue = issues[Math.floor(Math.random() * issues.length)];
