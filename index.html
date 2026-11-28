@@ -134,7 +134,7 @@
                             <h2 style="margin: 0;">Officer Dashboard</h2>
                             <p style="margin-top: 5px;">Auto-ordered by urgency and affected citizens.</p>
                         </div>
-                        <!-- THIS IS THE NEW NORMAL BUTTON -->
+                        <!-- THIS IS THE BUTTON TO LOAD 15 UNIQUE PEOPLE -->
                         <button onclick="loadMockData()" style="width: auto; background: #10b981; padding: 10px 20px; font-size: 14px;">🔄 Refresh Officer Queue</button>
                     </div>
                     
@@ -163,7 +163,8 @@
                             </tr>
                         </thead>
                         <tbody id="adminTableBody">
-                            <!-- Data goes here automatically when you click Admin Dashboard -->
+                            <!-- Data loads when you click the Refresh button -->
+                            <tr><td colspan="6" style="text-align: center; color: #64748b; padding: 20px;">Click "Refresh Officer Queue" to sync server data...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -172,8 +173,8 @@
     </div>
 
     <script>
-        let currentId = "CF-" + Math.floor(Math.random() * 1000);
-        let mockDataLoaded = false;
+        // Start with a random ID
+        let currentId = "CF-" + Math.floor(1000 + Math.random() * 9000);
 
         function login(type) {
             document.getElementById('loginView').classList.add('hidden');
@@ -194,12 +195,6 @@
             } else {
                 document.getElementById('adminView').classList.remove('hidden');
                 document.getElementById('tabAdmin').classList.add('active');
-                
-                // Auto-load the 15 people data if it hasn't loaded yet
-                if(!mockDataLoaded) {
-                    loadMockData();
-                    mockDataLoaded = true;
-                }
             }
         }
 
@@ -228,6 +223,12 @@
             
             // Add this new report to the top of the admin table
             const tbody = document.getElementById('adminTableBody');
+            
+            // If the table is showing the empty message, clear it first
+            if(tbody.innerHTML.includes("Click \"Refresh Officer Queue\"")) {
+                tbody.innerHTML = "";
+            }
+
             const newRow = `
                 <tr style="background: #eff6ff;">
                     <td><img src="${photoData || ''}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px; display: ${photoData ? 'block' : 'none'};"></td>
@@ -245,9 +246,12 @@
                 </tr>
             `;
             tbody.insertAdjacentHTML('afterbegin', newRow);
+            
+            // Generate a NEW ID for the next citizen report so it's never the same
+            currentId = "CF-" + Math.floor(1000 + Math.random() * 9000);
         }
 
-        // Loads 15 realistic reports
+        // Loads 15 realistic reports with UNIQUE IDs
         function loadMockData() {
             const tbody = document.getElementById('adminTableBody');
             tbody.innerHTML = ""; 
@@ -265,6 +269,8 @@
                 const loc = locations[Math.floor(Math.random() * locations.length)];
                 const photo = photos[Math.floor(Math.random() * photos.length)];
                 const affected = Math.floor(Math.random() * 50) + 5;
+                
+                // Force a unique ID for each of the 15 rows
                 const id = "CF-" + (1000 + i);
 
                 const row = `
