@@ -97,7 +97,7 @@
                         <option value="Streetlight">💡 Broken Streetlight</option>
                     </select>
                     <input type="file" id="photoProof" accept="image/*" onchange="previewPhoto(event)">
-                    <input type="text" id="location" placeholder="📍 Tag Location (e.g., Main Market, Sector 4)" value="Main Market">
+                    <input type="text" id="location" placeholder="📍 Tag Location (e.g., Main Market)" value="Main Market">
                     <button onclick="submitReport()">Submit Report</button>
                 </div>
 
@@ -129,18 +129,12 @@
             <!-- ADMIN DASHBOARD -->
             <div id="adminView" class="hidden">
                 <div class="card">
-                    <div style="display: flex; justify-content: space-between; align-items: center;">
-                        <div>
-                            <h2 style="margin: 0;">Officer Dashboard</h2>
-                            <p style="margin-top: 5px;">Auto-ordered by urgency and affected citizens.</p>
-                        </div>
-                        <!-- THIS IS THE BUTTON TO LOAD 15 UNIQUE PEOPLE -->
-                        <button onclick="loadMockData()" style="width: auto; background: #10b981; padding: 10px 20px; font-size: 14px;">🔄 Refresh Officer Queue</button>
-                    </div>
+                    <h2 style="margin: 0;">Officer Dashboard</h2>
+                    <p style="margin-top: 5px;">Auto-ordered by urgency and affected citizens.</p>
                     
                     <button onclick="toggleHeatmap()" style="background: #ef4444; margin-top: 15px; margin-bottom: 15px; width: auto;">🔥 View Area Hotspot Heatmap</button>
                     
-                    <!-- NEW REAL HEATMAP -->
+                    <!-- REAL HEATMAP MATCHING TABLE DATA -->
                     <div id="heatmapContainer" class="hidden" style="margin-bottom: 20px; padding: 15px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
                         <h4 style="margin-top: 0; color: #ef4444;">Live Issue Density Map</h4>
                         <div class="heatmap-grid">
@@ -163,8 +157,7 @@
                             </tr>
                         </thead>
                         <tbody id="adminTableBody">
-                            <!-- Data loads when you click the Refresh button -->
-                            <tr><td colspan="6" style="text-align: center; color: #64748b; padding: 20px;">Click "Refresh Officer Queue" to sync server data...</td></tr>
+                            <!-- Data is loaded via JavaScript automatically -->
                         </tbody>
                     </table>
                 </div>
@@ -173,8 +166,8 @@
     </div>
 
     <script>
-        // Start with a random ID
         let currentId = "CF-" + Math.floor(1000 + Math.random() * 9000);
+        let hasLoadedMockData = false; // Prevents loading the 15 reports twice
 
         function login(type) {
             document.getElementById('loginView').classList.add('hidden');
@@ -195,6 +188,12 @@
             } else {
                 document.getElementById('adminView').classList.remove('hidden');
                 document.getElementById('tabAdmin').classList.add('active');
+                
+                // AUTO-LOAD THE DATA ONCE
+                if (!hasLoadedMockData) {
+                    load15Reports();
+                    hasLoadedMockData = true;
+                }
             }
         }
 
@@ -221,14 +220,7 @@
                 document.getElementById('citizenPhotoPreview').src = photoData;
             }
             
-            // Add this new report to the top of the admin table
             const tbody = document.getElementById('adminTableBody');
-            
-            // If the table is showing the empty message, clear it first
-            if(tbody.innerHTML.includes("Click \"Refresh Officer Queue\"")) {
-                tbody.innerHTML = "";
-            }
-
             const newRow = `
                 <tr style="background: #eff6ff;">
                     <td><img src="${photoData || ''}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px; display: ${photoData ? 'block' : 'none'};"></td>
@@ -245,14 +237,15 @@
                     </td>
                 </tr>
             `;
+            // Insert the new citizen report at the TOP of the list
             tbody.insertAdjacentHTML('afterbegin', newRow);
             
-            // Generate a NEW ID for the next citizen report so it's never the same
+            // Change ID for next time
             currentId = "CF-" + Math.floor(1000 + Math.random() * 9000);
         }
 
-        // Loads 15 realistic reports with UNIQUE IDs
-        function loadMockData() {
+        // LOADS THE 15 REPORTS AUTOMATICALLY
+        function load15Reports() {
             const tbody = document.getElementById('adminTableBody');
             tbody.innerHTML = ""; 
             
@@ -269,8 +262,6 @@
                 const loc = locations[Math.floor(Math.random() * locations.length)];
                 const photo = photos[Math.floor(Math.random() * photos.length)];
                 const affected = Math.floor(Math.random() * 50) + 5;
-                
-                // Force a unique ID for each of the 15 rows
                 const id = "CF-" + (1000 + i);
 
                 const row = `
