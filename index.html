@@ -1,381 +1,466 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Smart CivicFix - Final</title>
-    
-    <style>
-        :root { --primary: #2563eb; --bg: #f1f5f9; --text: #1e293b; --card: #ffffff; }
-        
-        body { 
-            font-family: system-ui, -apple-system, sans-serif; 
-            background-color: var(--bg); 
-            color: var(--text); 
-            margin: 0; 
-            padding: 0; 
-            min-height: 100vh;
-            background-image: url('https://www.transparenttextures.com/patterns/diagmonds-light.png'), 
-                              url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><text x="50" y="50" font-size="40" text-anchor="middle" dominant-baseline="middle" opacity="0.05">🕳️ 🗑️ 💡</text></svg>');
-            background-size: auto, 200px 200px;
-        }
-        
-        .container { width: 95%; max-width: 1400px; margin: 0 auto; padding: 20px 0; }
-        
-        .header { text-align: center; padding: 20px 0 30px 0; }
-        .header h1 { font-size: 48px; margin: 0; color: var(--primary); text-transform: uppercase; letter-spacing: 2px; text-shadow: 2px 2px 4px rgba(0,0,0,0.1); }
-        .header p { font-size: 20px; color: #64748b; margin-top: 10px; font-weight: bold; }
-
-        .card { background: var(--card); padding: 30px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); margin-bottom: 20px; border-top: 5px solid var(--primary); }
-        
-        input, select, button { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; font-size: 16px;}
-        button { background: var(--primary); color: white; border: none; cursor: pointer; font-weight: bold; transition: 0.3s; }
-        button:hover { background: #1d4ed8; transform: translateY(-2px); }
-        .hidden { display: none; }
-        
-        .badge { background: #dbeafe; color: #1e40af; padding: 6px 12px; border-radius: 12px; font-size: 14px; font-weight: bold; }
-        .progress-bar { width: 100%; background: #e2e8f0; border-radius: 4px; height: 24px; margin-top: 10px; }
-        .progress-fill { height: 100%; background: #ef4444; border-radius: 4px; text-align: center; color: white; font-size: 14px; line-height: 24px; transition: width 0.3s; }
-        
-        .cluster { border-left: 6px solid #f59e0b; background: #fffbeb; padding: 15px; border-radius: 6px; margin-top: 20px;}
-        
-        .tabs { display: flex; gap: 15px; margin-bottom: 20px; }
-        .tabs button { flex: 1; background: #e2e8f0; color: var(--text); font-size: 18px; padding: 15px; }
-        .tabs button.active { background: var(--primary); color: white; box-shadow: 0 4px 10px rgba(37, 99, 235, 0.3); }
-        
-        /* CITIZEN MAP */
-        #map { height: 200px; width: 100%; border-radius: 8px; margin-top: 10px; background: #e5e7eb; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px solid #cbd5e1; position: relative; overflow: hidden;}
-        #map::before { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-image: linear-gradient(#d1d5db 1px, transparent 1px), linear-gradient(90deg, #d1d5db 1px, transparent 1px); background-size: 30px 30px; opacity: 0.5; }
-        .map-pin { width: 30px; height: 30px; background: #ef4444; border-radius: 50%; position: relative; z-index: 10; animation: pulse 1.5s infinite; border: 4px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.3); }
-        .map-text { z-index: 10; margin-top: 10px; font-weight: bold; color: #1e293b; background: white; padding: 6px 12px; border-radius: 4px; font-size: 14px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); } 70% { box-shadow: 0 0 0 20px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
-        
-        .photo-preview { max-width: 100%; max-height: 300px; object-fit: cover; border-radius: 8px; margin-top: 10px; display: none; border: 2px solid #cbd5e1; }
-        .sms-toast { position: fixed; top: 20px; right: 20px; background: #10b981; color: white; padding: 15px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); display: none; z-index: 9999; animation: slideIn 0.3s ease-out; font-weight: bold;}
-        @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
-
-        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
-        th { background: #f8fafc; padding: 12px; text-align: left; border-bottom: 2px solid #e2e8f0; }
-        td { padding: 12px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
-
-        /* CUSTOM HEATMAP STYLES */
-        .heatmap-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 15px; }
-        .heat-cell { height: 80px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: bold; color: white; text-shadow: 1px 1px 2px rgba(0,0,0,0.5); opacity: 0.9; text-align: center; padding: 10px;}
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart CivicFix</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d4ed8'/%3E%3Cpath d='M32 8c-9 0-16 7-16 16 0 12 16 28 16 28s16-16 16-28c0-9-7-16-16-16z' fill='%23fff'/%3E%3Cpath d='M24 24l6 6 11-12' stroke='%231d4ed8' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{--navy:#0f2a52;--blue:#1d4ed8;--blue2:#3b82f6;--bg:#f1f5f9;--card:#fff;--line:#e2e8f0;--ink:#0f172a;--mut:#64748b;--red:#dc2626;--yel:#eab308;--grn:#16a34a}
+*{box-sizing:border-box;margin:0;padding:0}
+.hidden{display:none!important}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+header{background:linear-gradient(120deg,var(--navy),var(--blue));color:#fff;padding:22px 32px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.brand{display:flex;align-items:center;gap:16px}
+.brand svg{width:68px;height:68px;flex:none;filter:drop-shadow(0 4px 10px rgba(0,0,0,.3))}
+.brand h1{font-size:2.5rem;letter-spacing:-1px;font-weight:800;line-height:1}
+.brand h1 span{font-weight:300}
+.brand p{opacity:.85;font-size:.95rem;margin-top:6px}
+#who{font-size:.9rem;background:rgba(255,255,255,.15);padding:6px 14px;border-radius:20px;display:flex;align-items:center;gap:12px}
+#who button{background:none;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:14px;padding:3px 10px;cursor:pointer;font-size:.8rem}
+.container{max-width:1200px;margin:28px auto;padding:0 20px}
+/* LOGIN */
+#loginBox{max-width:420px;margin:50px auto;background:var(--card);padding:32px;border-radius:14px;box-shadow:0 10px 30px rgba(15,42,82,.12);text-align:center}
+#loginBox svg{width:84px;height:84px;margin-bottom:10px}
+#loginBox h2{margin-bottom:8px;color:var(--navy)}
+#loginBox p{color:var(--mut);margin-bottom:22px;font-size:.95rem}
+.btn{display:block;width:100%;padding:13px;border:none;border-radius:8px;font-size:1rem;font-weight:600;cursor:pointer;transition:.2s}
+.btn.primary{background:var(--blue);color:#fff;margin-bottom:10px}
+.btn.primary:hover{background:#1539a8}
+.btn.dark{background:var(--navy);color:#fff}
+.btn.dark:hover{background:#0a1d3a}
+.btn.sm{width:auto;padding:9px 16px;font-size:.88rem}
+/* TABS */
+.tabs{display:flex;gap:12px;margin-bottom:22px}
+.tabs button{flex:1;padding:14px;border:none;border-radius:10px;background:#e2e8f0;color:var(--navy);font-size:1.05rem;font-weight:700;cursor:pointer;transition:.2s}
+.tabs button.active{background:var(--blue);color:#fff;box-shadow:0 6px 16px rgba(29,78,216,.3)}
+/* CARDS */
+.card{background:var(--card);border-radius:14px;padding:24px;box-shadow:0 6px 18px rgba(15,42,82,.07);margin-bottom:20px;border-top:4px solid var(--blue)}
+.card h2{font-size:1.35rem;color:var(--navy);margin-bottom:14px}
+.card h3{font-size:1.05rem;color:var(--navy);margin:18px 0 8px}
+label{display:block;font-size:.88rem;font-weight:600;color:var(--navy);margin:12px 0 5px}
+input,select{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;font-size:.95rem;font-family:inherit}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--blue2);border-color:transparent}
+.row{display:flex;gap:10px;align-items:flex-end}
+.row input{flex:1}
+.btn.go{background:var(--blue);color:#fff;width:auto;padding:11px 22px}
+.err{color:var(--red);font-size:.88rem;margin-top:10px;font-weight:600}
+/* TRACKING */
+#trackCard{display:none;border-top-color:var(--grn)}
+.idline{font-size:1.1rem;margin-bottom:6px}
+.idline strong{color:var(--blue)}
+.pill{display:inline-block;padding:4px 12px;border-radius:20px;font-size:.82rem;font-weight:700}
+.pill.pend{background:#fee2e2;color:#991b1b}
+.pill.prog{background:#fef3c7;color:#92400e}
+.pill.done{background:#d1fae5;color:#065f46}
+.bar{height:24px;background:#e2e8f0;border-radius:6px;margin-top:10px;overflow:hidden}
+.bar>div{height:100%;display:flex;align-items:center;justify-content:center;font-size:.78rem;font-weight:700;color:#fff;transition:width .4s,background .3s}
+.photo{max-width:100%;max-height:280px;object-fit:cover;border-radius:10px;border:2px solid var(--line);margin-top:8px}
+.mapbox{height:180px;margin-top:8px;border-radius:10px;border:1px solid var(--line);background:#e5e7eb;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.mapbox::before{content:"";position:absolute;inset:0;background-image:linear-gradient(#d1d5db 1px,transparent 1px),linear-gradient(90deg,#d1d5db 1px,transparent 1px);background-size:30px 30px;opacity:.6}
+.pin{width:26px;height:26px;background:var(--red);border:4px solid #fff;border-radius:50%;position:relative;z-index:2;animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(220,38,38,.6)}70%{box-shadow:0 0 0 18px rgba(220,38,38,0)}100%{box-shadow:0 0 0 0 rgba(220,38,38,0)}}
+.mapbox span{position:relative;z-index:2;margin-top:10px;background:#fff;padding:5px 12px;border-radius:6px;font-size:.8rem;font-weight:700;box-shadow:0 2px 5px rgba(0,0,0,.1)}
+.cluster{border-left:6px solid var(--yel);background:#fffbeb;padding:16px;border-radius:8px;margin-top:18px}
+.cluster p{font-size:.92rem;margin-bottom:10px}
+.upvote{background:var(--yel);color:#422006;border:none;padding:10px 18px;border-radius:8px;font-weight:700;cursor:pointer;font-size:.9rem}
+.upvote:hover:not(:disabled){background:#ca8a04}
+.upvote:disabled{background:#e5e7eb;color:#6b7280;cursor:default}
+/* TABLE */
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin-top:16px;font-size:.92rem}
+th{text-align:left;background:#f8fafc;padding:12px 10px;border-bottom:2px solid var(--line);color:var(--navy);font-size:.82rem;text-transform:uppercase;letter-spacing:.4px}
+td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:hover td{background:#f8fafc}
+tr.flash td{animation:fl 3s}
+@keyframes fl{0%,70%{background:#bfdbfe}100%{background:transparent}}
+.new-badge{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:10px;background:var(--blue);color:#fff;font-size:.68rem;font-weight:800;vertical-align:middle}
+td img{width:52px;height:52px;object-fit:cover;border-radius:8px;background:#cbd5e1;display:block}
+.aff{color:var(--red);font-weight:800;font-size:1rem}
+td select{padding:6px;font-size:.82rem;width:auto;font-weight:700;border-width:2px;background:#fff}
+td select.s-Pending{border-color:var(--red);color:var(--red)}
+td select.s-InProgress{border-color:var(--yel);color:#a16207}
+td select.s-Resolved{border-color:var(--grn);color:var(--grn)}
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.stat{flex:1;min-width:110px;background:#eff6ff;border-radius:10px;padding:12px}
+.stat b{display:block;font-size:1.5rem;color:var(--blue)}.stat span{font-size:.78rem;color:var(--mut)}
+/* HEATMAP */
+#heatWrap{display:none;margin-bottom:20px;padding:18px;background:#0b1220;border-radius:12px}
+#heatWrap h4{color:#93c5fd;margin-bottom:14px;font-size:1.05rem}
+.heat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.hc{height:92px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:.9rem;text-align:center;padding:6px;border:1px solid rgba(255,255,255,.15)}
+.hc small{font-weight:500;font-size:.72rem;margin-top:4px;opacity:.95}
+.hc.hi{background:rgba(220,38,38,.85);box-shadow:0 0 22px rgba(220,38,38,.5)}
+.hc.md{background:rgba(234,179,8,.85);color:#1c1917;box-shadow:0 0 18px rgba(234,179,8,.4)}
+.hc.lo{background:rgba(22,163,74,.85);box-shadow:0 0 16px rgba(22,163,74,.4)}
+.road{grid-column:1/-1;height:22px;background:repeating-linear-gradient(90deg,#334155 0 24px,#1e293b 24px 36px);border-radius:4px;color:#94a3b8;font-size:.68rem;display:flex;align-items:center;justify-content:center;letter-spacing:2px}
+.legend{display:flex;gap:16px;margin-top:12px;font-size:.82rem;color:#94a3b8;flex-wrap:wrap}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px}
+/* TOAST */
+#toast{position:fixed;top:22px;right:22px;background:var(--grn);color:#fff;padding:16px 20px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.2);display:none;z-index:9999;font-weight:600;font-size:.92rem;animation:slide .3s ease-out}
+@keyframes slide{from{transform:translateX(120%)}to{transform:translateX(0)}}
+@media(max-width:700px){.heat-grid{grid-template-columns:repeat(2,1fr)}.brand h1{font-size:1.7rem}.brand svg{width:50px;height:50px}table{font-size:.78rem}td img{width:40px;height:40px}.row{flex-direction:column;align-items:stretch}}
+</style>
 </head>
 <body>
-    <div id="smsToast" class="sms-toast">
-        <strong>📱 SMS Alert Sent!</strong><br>
-        <span id="smsMessage">Your issue status has changed.</span>
+
+<!-- LOGO SYMBOL -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#1e3a8a"/></linearGradient>
+    <symbol id="logo" viewBox="0 0 80 80">
+      <rect width="80" height="80" rx="18" fill="url(#lg)"/>
+      <rect x="8" y="58" width="9" height="14" fill="#93c5fd" opacity=".8"/>
+      <rect x="19" y="52" width="9" height="20" fill="#bfdbfe" opacity=".8"/>
+      <rect x="52" y="54" width="9" height="18" fill="#bfdbfe" opacity=".8"/>
+      <rect x="63" y="60" width="9" height="12" fill="#93c5fd" opacity=".8"/>
+      <rect x="6" y="70" width="68" height="3" rx="1.5" fill="#fff" opacity=".9"/>
+      <path d="M40 9C30 9 22 17 22 27c0 13 18 31 18 31s18-18 18-31C58 17 50 9 40 9z" fill="#fff"/>
+      <path d="M31 27.5l7 7 12-14" stroke="#1d4ed8" stroke-width="5.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+  </defs>
+</svg>
+
+<header>
+  <div class="brand">
+    <svg role="img" aria-label="Smart CivicFix logo"><use href="#logo"/></svg>
+    <div>
+      <h1><span>Smart</span> CivicFix</h1>
+      <p>Easy Reporting and Tracking of Public Issues</p>
+    </div>
+  </div>
+  <div id="who" class="hidden"><span id="whoText"></span><button onclick="logout()">Log out</button></div>
+</header>
+
+<div class="container">
+  <!-- LOGIN -->
+  <div id="loginBox">
+    <svg role="img" aria-label="Smart CivicFix logo"><use href="#logo"/></svg>
+    <h2>Welcome</h2>
+    <p>Select your login type to continue</p>
+    <button class="btn primary" onclick="login('citizen')">👤 Login as Citizen</button>
+    <button class="btn dark" onclick="login('admin')">👮 Login as Officer (Admin)</button>
+  </div>
+
+  <!-- APP -->
+  <div id="app" class="hidden">
+    <div class="tabs">
+      <button id="tabC" class="active" onclick="switchTab('citizen')">👤 Citizen Portal</button>
+      <button id="tabA" onclick="switchTab('admin')">👮 Admin Dashboard</button>
     </div>
 
-    <div class="container">
-        <div class="header">
-            <h1>🏙️ Smart CivicFix</h1>
-            <p>Easy Reporting and Tracking of Public Issues</p>
+    <!-- CITIZEN -->
+    <div id="citizenView">
+      <div class="card">
+        <h2>🔍 Track Existing Report</h2>
+        <p style="color:var(--mut);font-size:.9rem;margin-bottom:12px">Already reported an issue? Enter your Tracking ID to check its status.</p>
+        <div class="row">
+          <input id="trackIn" placeholder="Enter Tracking ID (e.g., CF-1004)" aria-label="Tracking ID" onkeydown="if(event.key==='Enter')trackReport()">
+          <button class="btn go" onclick="trackReport()">Track</button>
+        </div>
+        <div id="trackErr" class="err"></div>
+      </div>
+
+      <div class="card" id="trackCard">
+        <h2>📍 Tracking Status</h2>
+        <div class="idline">Tracking ID: <strong id="tId"></strong></div>
+        <div class="idline" style="margin-bottom:10px">Issue: <span class="pill" style="background:#e2e8f0;color:#475569" id="tIssue">—</span></div>
+        <div class="idline">Status: <span class="pill pend" id="tStatus">Pending</span></div>
+        <div class="bar"><div id="tBar" style="width:25%;background:var(--red)">Pending</div></div>
+
+        <h3>Uploaded Photo</h3>
+        <img id="tPhoto" class="photo" alt="Issue photo">
+
+        <h3>Location Map</h3>
+        <div class="mapbox">
+          <div class="pin"></div>
+          <span>📍 GPS: 29.0588, 76.0856</span>
         </div>
 
-        <div id="loginView" class="card" style="max-width: 600px; margin: 0 auto;">
-            <h2 style="text-align: center;">Welcome to Smart CivicFix</h2>
-            <p style="text-align: center; color: #64748b;">Select your login type to continue</p>
-            <button onclick="login('citizen')" style="margin-top: 20px;">Login as Citizen</button>
-            <button onclick="login('admin')" style="background: #475569; margin-top: 10px;">Login as Officer (Admin)</button>
+        <div class="cluster">
+          <p id="clusterTxt"></p>
+          <button class="upvote" id="upBtn" onclick="upvote()">👆 I'm Affected Too</button>
+          <p style="margin-top:10px;font-size:.85rem">Affected count: <strong id="upCount">0</strong></p>
         </div>
+      </div>
 
-        <div id="appView" class="hidden">
-            <div class="tabs">
-                <button id="tabCitizen" class="active" onclick="switchTab('citizen')">👤 Citizen Portal</button>
-                <button id="tabAdmin" onclick="switchTab('admin')">👮 Admin Dashboard</button>
-            </div>
-
-            <!-- CITIZEN PORTAL -->
-            <div id="citizenView">
-                <div class="card">
-                    <h2>Report an Issue</h2>
-                    <select id="issueType">
-                        <option value="Pothole">🕳️ Pothole</option>
-                        <option value="Garbage">🗑️ Garbage</option>
-                        <option value="Streetlight">💡 Broken Streetlight</option>
-                    </select>
-                    <input type="file" id="photoProof" accept="image/*" onchange="previewPhoto(event)">
-                    <input type="text" id="location" placeholder="📍 Tag Location (e.g., Main Market)" value="Main Market">
-                    <button onclick="submitReport()">Submit Report</button>
-                </div>
-
-                <!-- NEW: TRACK EXISTING REPORT SECTION -->
-                <div class="card" style="background: #f8fafc;">
-                    <h2>Track Existing Report</h2>
-                    <p style="font-size: 14px; color: #64748b; margin-bottom: 10px;">Enter your Tracking ID to check the status.</p>
-                    <div style="display: flex; gap: 10px;">
-                        <input type="text" id="trackInput" placeholder="e.g., CF-1004" style="margin: 0;">
-                        <button onclick="trackReport()" style="width: auto; margin: 0; padding: 0 20px; background: #475569;">Track</button>
-                    </div>
-                </div>
-
-                <div class="card" id="trackingCard" style="display:none;">
-                    <h2>Track Status</h2>
-                    <p>Tracking ID: <strong id="trackingIdDisplay"></strong></p>
-                    <p>Issue: <span id="trackingIssueDisplay" class="badge" style="background:#e2e8f0; color:#475569;">-</span></p>
-                    <p>Status: <span id="statusDisplay" class="badge">Pending</span></p>
-                    <div class="progress-bar">
-                        <div id="progressFill" class="progress-fill" style="width: 25%;">Pending</div>
-                    </div>
-                    
-                    <h3 style="margin-top: 20px;">Uploaded Photo:</h3>
-                    <img id="citizenPhotoPreview" class="photo-preview" style="display:block;">
-
-                    <h3 style="margin-top: 20px;">Location Map:</h3>
-                    <div id="map">
-                        <div class="map-pin"></div>
-                        <div class="map-text">📍 GPS: 29.0588, 76.0856</div>
-                    </div>
-
-                    <div class="cluster">
-                        <p><strong>Cluster Alert!</strong> Multiple citizens reported a Pothole here.</p>
-                        <button onclick="upvote()" style="background:#f59e0b; width: auto; padding: 10px 20px;">👆 I'm Affected Too</button>
-                        <p style="font-size: 14px; margin-top: 10px;">Upvote count: <strong id="upvoteCount">12</strong></p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ADMIN DASHBOARD -->
-            <div id="adminView" class="hidden">
-                <div class="card">
-                    <h2 style="margin: 0;">Officer Dashboard</h2>
-                    <p style="margin-top: 5px;">Auto-ordered by urgency and affected citizens.</p>
-                    
-                    <button onclick="toggleHeatmap()" style="background: #ef4444; margin-top: 15px; margin-bottom: 15px; width: auto;">🔥 View Area Hotspot Heatmap</button>
-                    
-                    <div id="heatmapContainer" class="hidden" style="margin-bottom: 20px; padding: 15px; background: #1e293b; border-radius: 8px; border: 1px solid #e2e8f0; position: relative;">
-                        <div style="position: absolute; top:0; left:0; right:0; bottom:0; background-image: linear-gradient(rgba(255,255,255,0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.1) 1px, transparent 1px); background-size: 40px 40px; opacity: 0.3;"></div>
-                        <h4 style="margin-top: 0; color: #ef4444; position: relative; z-index: 2;">Live Issue Density Heatmap (GPS Enabled)</h4>
-                        <div class="heatmap-grid" style="position: relative; z-index: 2;">
-                            <div class="heat-cell" style="background: #ef4444;">Main Market<br>High Density</div>
-                            <div class="heat-cell" style="background: #f59e0b;">School Zone<br>Medium Density</div>
-                            <div class="heat-cell" style="background: #10b981;">City Park<br>Low Density</div>
-                            <div class="heat-cell" style="background: #ef4444;">Bus Stand<br>High Density</div>
-                            <div class="heat-cell" style="background: #10b981;">Hospital Rd<br>Low Density</div>
-                            <div class="heat-cell" style="background: #f59e0b;">Residential<br>Medium Density</div>
-                            <div class="heat-cell" style="background: #ef4444;">Railway Stn<br>High Density</div>
-                            <div class="heat-cell" style="background: #10b981;">Village Area<br>Low Density</div>
-                        </div>
-                        <p style="font-size: 14px; color: #94a3b8; text-align: center; margin-bottom: 0; position: relative; z-index: 2;">Red = Most Affected Area. Green = Least Affected Area.</p>
-                    </div>
-
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Photo</th><th>ID</th><th>Issue Type</th><th>Location</th><th>Affected (Sorted)</th><th>Status Action</th>
-                            </tr>
-                        </thead>
-                        <tbody id="adminTableBody">
-                            <!-- Data is loaded via JavaScript automatically -->
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
+      <div class="card">
+        <h2>📝 Report an Issue</h2>
+        <label for="issueType">Issue Type</label>
+        <select id="issueType">
+          <option value="Pothole">🕳️ Pothole</option>
+          <option value="Garbage">🗑️ Garbage</option>
+          <option value="Streetlight">💡 Broken Streetlight</option>
+        </select>
+        <label for="photoIn">Photo Proof</label>
+        <input type="file" id="photoIn" accept="image/*">
+        <label for="locIn">Location</label>
+        <input id="locIn" value="Main Market" onkeydown="if(event.key==='Enter')submitReport()">
+        <button class="btn primary" style="margin-top:14px" onclick="submitReport()">Submit Report</button>
+      </div>
     </div>
 
-    <script>
-        let currentId = "CF-" + Math.floor(1000 + Math.random() * 9000);
-        let hasLoadedMockData = false; 
+    <!-- ADMIN -->
+    <div id="adminView" class="hidden">
+      <div class="card">
+        <h2>👮 Officer Dashboard</h2>
+        <p style="color:var(--mut);font-size:.9rem;margin-bottom:12px">Auto-ordered by number of affected citizens (highest first).</p>
+        <div class="stats" id="stats"></div>
+        <button class="btn sm" id="heatBtn" style="background:var(--red);color:#fff;margin:12px 0 14px" onclick="toggleHeat()">🔥 View Area Hotspot Heatmap</button>
 
-        function login(type) {
-            document.getElementById('loginView').classList.add('hidden');
-            document.getElementById('appView').classList.remove('hidden');
-            if (type === 'admin') switchTab('admin');
-            if (type === 'citizen') switchTab('citizen');
-        }
+        <div id="heatWrap">
+          <h4>Live Issue Density Heatmap</h4>
+          <div class="heat-grid" id="heatGrid"></div>
+          <div class="legend"><span><i style="background:#dc2626"></i>High</span><span><i style="background:#eab308"></i>Medium</span><span><i style="background:#16a34a"></i>Low</span></div>
+        </div>
 
-        function switchTab(view) {
-            document.getElementById('citizenView').classList.add('hidden');
-            document.getElementById('adminView').classList.add('hidden');
-            document.getElementById('tabCitizen').classList.remove('active');
-            document.getElementById('tabAdmin').classList.remove('active');
+        <div class="tw">
+          <table>
+            <thead><tr><th>Photo</th><th>ID</th><th>Issue Type</th><th>Location</th><th>Affected</th><th>Status Action</th></tr></thead>
+            <tbody id="adminBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 
-            if(view === 'citizen') {
-                document.getElementById('citizenView').classList.remove('hidden');
-                document.getElementById('tabCitizen').classList.add('active');
-            } else {
-                document.getElementById('adminView').classList.remove('hidden');
-                document.getElementById('tabAdmin').classList.add('active');
-                
-                if (!hasLoadedMockData) {
-                    load15Reports();
-                    hasLoadedMockData = true;
-                }
-            }
-        }
+<div id="toast"></div>
 
-        function previewPhoto(event) {
-            const file = event.target.files[0];
-            if (file) {
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    localStorage.setItem('civicPhoto', e.target.result);
-                };
-                reader.readAsDataURL(file);
-            }
-        }
+<script>
+// ---------- GLOBAL STATE ----------
+let globalReportsData = [];
+let nextId = 1016, trackedId = null, toastTimer;
+const voted = new Set();      // reports this citizen already joined
+const newIds = new Set();     // citizen-submitted reports the officer hasn't acted on (NEW badge)
+let flashQueue = [];          // reports to highlight ONCE
 
-        function submitReport() {
-            const type = document.getElementById('issueType').value;
-            const loc = document.getElementById('location').value;
-            const photoData = localStorage.getItem('civicPhoto') || "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=100&q=80";
+const IMG = {
+  Pothole: "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=100&q=80",
+  Garbage: "https://images.unsplash.com/photo-1530587191325-3db32d826c18?auto=format&fit=crop&w=100&q=80",
+  Streetlight: "https://images.unsplash.com/photo-1517594685743-2815fb7a0b25?auto=format&fit=crop&w=100&q=80"
+};
+const EMOJI = { Pothole: '🕳️', Garbage: '🗑️', Streetlight: '💡' };
+const fallback = type => 'data:image/svg+xml,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="#dbeafe"/>' +
+  '<text x="50" y="66" font-size="48" text-anchor="middle">' + (EMOJI[type] || '📍') + '</text></svg>');
 
-            // Show the tracking card for the new submission
-            document.getElementById('trackingCard').style.display = 'block';
-            document.getElementById('trackingIdDisplay').innerText = currentId;
-            document.getElementById('trackingIssueDisplay').innerText = type;
-            updateStatusUI("Pending"); // Start as pending
-            
-            if (photoData) {
-                document.getElementById('citizenPhotoPreview').src = photoData;
-            }
-            
-            const newReport = {
-                id: currentId,
-                issue: type,
-                loc: loc,
-                aff: 1, 
-                photo: photoData,
-                status: "Pending" // NEW: Save status in data
-            };
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const findReport = id => globalReportsData.find(r => r.id === id);
+function sortData() { globalReportsData.sort((a, b) => b.aff - a.aff); }
+function normId(s) {                       // "cf 1004", "cf-1004", "1004" -> "CF-1004"
+  s = s.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (/^\d+$/.test(s)) s = 'CF' + s;
+  return s.replace(/^CF(\d+)$/, 'CF-$1');
+}
 
-            if(window.globalReportsData) {
-                window.globalReportsData.push(newReport);
-                renderTable(window.globalReportsData);
-            }
-            
-            currentId = "CF-" + Math.floor(1000 + Math.random() * 9000);
-        }
+// ---------- MOCK DATA (Main Market 5, Bus Stand 4, Railway Station 3, School Zone 2, City Park 1) ----------
+(function loadMockData() {
+  const mock = [
+    ['CF-1001','Pothole','Main Market',45],['CF-1002','Garbage','Main Market',32],['CF-1003','Streetlight','Main Market',28],
+    ['CF-1004','Pothole','Main Market',51],['CF-1005','Garbage','Main Market',19],
+    ['CF-1006','Pothole','Bus Stand',38],['CF-1007','Garbage','Bus Stand',44],['CF-1008','Pothole','Bus Stand',22],['CF-1009','Streetlight','Bus Stand',35],
+    ['CF-1010','Pothole','Railway Station',29],['CF-1011','Garbage','Railway Station',40],['CF-1012','Pothole','Railway Station',17],
+    ['CF-1013','Streetlight','School Zone',12],['CF-1014','Pothole','School Zone',9],
+    ['CF-1015','Garbage','City Park',3]
+  ];
+  mock.forEach(m => globalReportsData.push({id:m[0],type:m[1],loc:m[2],aff:m[3],status:'Pending',photo:IMG[m[1]]}));
+  sortData();
+})();
 
-        // NEW: Track Existing Report Function
-        function trackReport() {
-            const searchId = document.getElementById('trackInput').value.trim().toUpperCase();
-            if(!searchId) return;
+// ---------- LOGIN / TABS ----------
+function login(role) {
+  $('loginBox').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  $('who').classList.remove('hidden');
+  $('whoText').textContent = role === 'admin' ? '👮 Officer' : '👤 Citizen';
+  switchTab(role);
+}
+function logout() {
+  $('app').classList.add('hidden');
+  $('who').classList.add('hidden');
+  $('loginBox').classList.remove('hidden');
+  $('trackCard').style.display = 'none';
+  $('trackErr').textContent = '';
+  $('trackIn').value = '';
+  trackedId = null;
+}
+function switchTab(tab) {
+  const isC = tab === 'citizen';
+  $('citizenView').classList.toggle('hidden', !isC);
+  $('adminView').classList.toggle('hidden', isC);
+  $('tabC').classList.toggle('active', isC);
+  $('tabA').classList.toggle('active', !isC);
+  if (!isC) {
+    renderAdmin();                                 // rows in flashQueue are built with the flash class
+    if (flashQueue.length) {
+      const ids = flashQueue;
+      flashQueue = [];                             // flash only once
+      const row = document.querySelector('tr[data-id="' + ids[ids.length - 1] + '"]');
+      if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => {
+        ids.forEach(id => {
+          const r = document.querySelector('tr[data-id="' + id + '"]');
+          if (r) r.classList.remove('flash');
+        });
+      }, 3000);
+    }
+  }
+}
 
-            const foundReport = window.globalReportsData.find(r => r.id === searchId);
-            
-            if (foundReport) {
-                document.getElementById('trackingCard').style.display = 'block';
-                document.getElementById('trackingIdDisplay').innerText = foundReport.id;
-                document.getElementById('trackingIssueDisplay').innerText = foundReport.issue;
-                document.getElementById('citizenPhotoPreview').src = foundReport.photo;
-                updateStatusUI(foundReport.status); // Show specific status
-            } else {
-                alert("Tracking ID not found. Please check and try again.");
-            }
-        }
+// ---------- SUBMIT REPORT ----------
+function submitReport() {
+  const type = $('issueType').value;
+  const loc = $('locIn').value.trim() || 'Unknown';
+  const file = $('photoIn').files[0];
+  if (file) {                                      // wait until the image is fully read
+    const fr = new FileReader();
+    fr.onload = () => addReport(type, loc, fr.result);
+    fr.readAsDataURL(file);
+  } else addReport(type, loc, IMG[type]);
+}
+function addReport(type, loc, photo) {
+  const rep = { id: 'CF-' + (nextId++), type, loc, photo, aff: 1, status: 'Pending' };
+  globalReportsData.push(rep);
+  sortData();
+  newIds.add(rep.id);
+  flashQueue.push(rep.id);
+  renderAdmin();
+  $('trackErr').textContent = '';
+  showTracking(rep);
+  $('photoIn').value = '';
+}
 
-        function load15Reports() {
-            const photos = [
-                "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=100&q=80", 
-                "https://images.unsplash.com/photo-1530587191325-3db32d826c18?auto=format&fit=crop&w=100&q=80", 
-                "https://images.unsplash.com/photo-1517594685743-2815fb7a0b25?auto=format&fit=crop&w=100&q=80"  
-            ];
-            
-            const mockData = [
-                { id: "CF-1001", issue: "Pothole", loc: "Main Market", aff: 45, photo: photos[0], status: "Pending" },
-                { id: "CF-1002", issue: "Garbage", loc: "Main Market", aff: 32, photo: photos[1], status: "Pending" },
-                { id: "CF-1003", issue: "Streetlight", loc: "Main Market", aff: 28, photo: photos[2], status: "Pending" },
-                { id: "CF-1004", issue: "Pothole", loc: "Main Market", aff: 51, photo: photos[0], status: "Pending" },
-                { id: "CF-1005", issue: "Garbage", loc: "Main Market", aff: 19, photo: photos[1], status: "Pending" },
-                { id: "CF-1006", issue: "Pothole", loc: "Bus Stand", aff: 38, photo: photos[0], status: "Pending" },
-                { id: "CF-1007", issue: "Garbage", loc: "Bus Stand", aff: 44, photo: photos[1], status: "Pending" },
-                { id: "CF-1008", issue: "Pothole", loc: "Bus Stand", aff: 22, photo: photos[0], status: "Pending" },
-                { id: "CF-1009", issue: "Streetlight", loc: "Bus Stand", aff: 35, photo: photos[2], status: "Pending" },
-                { id: "CF-1010", issue: "Pothole", loc: "Railway Station", aff: 29, photo: photos[0], status: "Pending" },
-                { id: "CF-1011", issue: "Garbage", loc: "Railway Station", aff: 40, photo: photos[1], status: "Pending" },
-                { id: "CF-1012", issue: "Pothole", loc: "Railway Station", aff: 17, photo: photos[0], status: "Pending" },
-                { id: "CF-1013", issue: "Streetlight", loc: "School Zone", aff: 12, photo: photos[2], status: "Pending" },
-                { id: "CF-1014", issue: "Pothole", loc: "School Zone", aff: 9, photo: photos[0], status: "Pending" },
-                { id: "CF-1015", issue: "Garbage", loc: "City Park", aff: 3, photo: photos[1], status: "Pending" }
-            ];
+// ---------- TRACK ----------
+function trackReport() {
+  const q = normId($('trackIn').value);
+  if (!q) { $('trackErr').textContent = 'Please enter a Tracking ID.'; return; }
+  const rep = findReport(q);
+  if (!rep) {
+    $('trackErr').textContent = 'Tracking ID "' + q + '" not found. Please check and try again.';
+    $('trackCard').style.display = 'none';
+    trackedId = null;
+    return;
+  }
+  $('trackErr').textContent = '';
+  showTracking(rep);
+}
+function showTracking(rep) {
+  trackedId = rep.id;
+  $('trackCard').style.display = 'block';
+  $('tId').textContent = rep.id;
+  $('tIssue').textContent = rep.type + ' · ' + rep.loc;
+  const img = $('tPhoto');
+  img.onerror = () => { img.onerror = null; img.src = fallback(rep.type); };
+  img.src = rep.photo;
+  refreshCluster(rep);
+  setStatusUI(rep.status);
+  $('trackCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+function refreshCluster(rep) {
+  $('upCount').textContent = rep.aff;
+  $('clusterTxt').innerHTML = rep.aff > 1
+    ? '<strong>Cluster Alert!</strong> ' + rep.aff + ' citizens reported this ' + esc(rep.type) + ' issue.'
+    : '<strong>New report.</strong> If you face this issue too, tap the button below to join this report.';
+  const done = voted.has(rep.id);
+  $('upBtn').disabled = done;
+  $('upBtn').textContent = done ? '✅ You are counted' : "👆 I'm Affected Too";
+}
+function setStatusUI(status) {
+  const pill = $('tStatus'), bar = $('tBar');
+  pill.textContent = status;
+  pill.className = 'pill ' + (status === 'Pending' ? 'pend' : status === 'In Progress' ? 'prog' : 'done');
+  let w, bg;
+  if (status === 'Pending') { w = '25%'; bg = 'var(--red)'; }
+  else if (status === 'In Progress') { w = '60%'; bg = '#eab308'; }
+  else { w = '100%'; bg = 'var(--grn)'; }
+  bar.style.width = w; bar.style.background = bg; bar.textContent = status + ' (' + w + ')';
+}
+function upvote() {
+  const rep = findReport(trackedId);
+  if (!rep || voted.has(rep.id)) return;
+  voted.add(rep.id);
+  rep.aff++;
+  sortData();
+  refreshCluster(rep);
+  renderAdmin();
+}
 
-            window.globalReportsData = mockData;
-            renderTable(window.globalReportsData);
-        }
+// ---------- ADMIN ----------
+function renderStats() {
+  const c = s => globalReportsData.filter(r => r.status === s).length;
+  $('stats').innerHTML =
+    `<div class="stat"><b>${globalReportsData.length}</b><span>Total reports</span></div>` +
+    `<div class="stat"><b>${c('Pending')}</b><span>Pending</span></div>` +
+    `<div class="stat"><b>${c('In Progress')}</b><span>In progress</span></div>` +
+    `<div class="stat"><b>${c('Resolved')}</b><span>Resolved</span></div>`;
+}
+function renderAdmin() {
+  sortData();
+  $('adminBody').innerHTML = globalReportsData.map(r => `
+    <tr data-id="${esc(r.id)}" class="${flashQueue.includes(r.id) ? 'flash' : ''}">
+      <td><img src="${esc(r.photo)}" alt="" onerror="this.onerror=null;this.src='${fallback(r.type)}'"></td>
+      <td><strong>${esc(r.id)}</strong>${newIds.has(r.id) ? '<span class="new-badge">NEW</span>' : ''}</td>
+      <td>${esc(r.type)}</td>
+      <td>${esc(r.loc)}</td>
+      <td class="aff">${r.aff}</td>
+      <td>
+        <select aria-label="Status for ${esc(r.id)}" class="s-${r.status.replace(' ','')}" onchange="changeStatus('${esc(r.id)}', this)">
+          ${['Pending','In Progress','Resolved'].map(s => `<option ${r.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+        </select>
+      </td>
+    </tr>`).join('');
+  renderStats();
+  renderHeat();
+}
+function changeStatus(id, sel) {
+  const rep = findReport(id);                      // updates ONLY this report's object
+  if (!rep) return;
+  rep.status = sel.value;
+  sel.className = 's-' + rep.status.replace(' ', '');   // recolour in place, no table rebuild
+  if (newIds.delete(id)) {                         // officer acted on it: drop the NEW badge
+    const b = sel.closest('tr').querySelector('.new-badge');
+    if (b) b.remove();
+  }
+  showToast('📱 SMS Alert Sent! Issue ' + id + ' updated to: ' + rep.status);
+  if (trackedId === id) setStatusUI(rep.status);
+  renderStats();
+}
 
-        function renderTable(data) {
-            const tbody = document.getElementById('adminTableBody');
-            tbody.innerHTML = "";
+// ---------- HEATMAP (live counts from globalReportsData) ----------
+function renderHeat() {
+  const areas = [
+    ['Main Market','hi','main market'],['Bus Stand','hi','bus stand'],['Railway Stn','hi','railway'],['School Zone','md','school'],
+    ['Residential','md','residential'],['City Park','lo','city park'],['Hospital Rd','lo','hospital'],['Village Area','lo','village']
+  ];
+  const lv = { hi: 'High', md: 'Medium', lo: 'Low' };
+  const cell = a => {
+    const list = globalReportsData.filter(r => r.loc.toLowerCase().includes(a[2]));
+    const tot = list.reduce((s, r) => s + r.aff, 0);
+    return `<div class="hc ${a[1]}">${a[0]}<small>${lv[a[1]]} · ${list.length} reports · ${tot} affected</small></div>`;
+  };
+  $('heatGrid').innerHTML =
+    areas.slice(0, 4).map(cell).join('') +
+    '<div class="road">MG ROAD</div>' +
+    areas.slice(4).map(cell).join('');
+}
+function toggleHeat() {
+  const h = $('heatWrap');
+  const show = h.style.display !== 'block';
+  h.style.display = show ? 'block' : 'none';
+  $('heatBtn').textContent = show ? '🔥 Hide Area Hotspot Heatmap' : '🔥 View Area Hotspot Heatmap';
+}
 
-            // Sort highest affected to lowest
-            data.sort((a, b) => b.aff - a.aff);
-
-            for(let i=0; i<data.length; i++) {
-                const rowData = data[i];
-                
-                // Set the dropdown to match the saved status
-                let selP = rowData.status === "Pending" ? "selected" : "";
-                let selI = rowData.status === "In Progress" ? "selected" : "";
-                let selR = rowData.status === "Resolved" ? "selected" : "";
-
-                const row = `
-                    <tr>
-                        <td><img src="${rowData.photo}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;"></td>
-                        <td><strong>${rowData.id}</strong></td>
-                        <td>${rowData.issue}</td>
-                        <td>${rowData.loc}</td>
-                        <td><strong style="color: #ef4444;">${rowData.aff}</strong></td>
-                        <td>
-                            <select onchange="updateAdminStatus('${rowData.id}', this.value)" style="margin:0; padding: 5px;">
-                                <option value="Pending" ${selP}>Pending</option>
-                                <option value="In Progress" ${selI}>In Progress</option>
-                                <option value="Resolved" ${selR}>Resolved</option>
-                            </select>
-                        </td>
-                    </tr>
-                `;
-                tbody.insertAdjacentHTML('beforeend', row);
-            }
-        }
-
-        // NEW: Update specific report status in the backend data
-        function updateAdminStatus(id, newStatus) {
-            const report = window.globalReportsData.find(r => r.id === id);
-            if(report) {
-                report.status = newStatus;
-                
-                // Show SMS Toast
-                const toast = document.getElementById('smsToast');
-                document.getElementById('smsMessage').innerText = "ID " + id + " updated to: " + newStatus;
-                toast.style.display = 'block';
-                setTimeout(() => { toast.style.display = 'none'; }, 4000);
-            }
-        }
-
-        // NEW: Helper to update the citizen UI color and width
-        function updateStatusUI(status) {
-            const display = document.getElementById('statusDisplay');
-            const fill = document.getElementById('progressFill');
-            
-            display.innerText = status;
-            
-            if (status === "Pending") {
-                fill.style.width = "25%"; fill.style.background = "#ef4444"; fill.innerText = "Pending";
-                display.style.background = "#fee2e2"; display.style.color = "#991b1b";
-            } else if (status === "In Progress") {
-                fill.style.width = "60%"; fill.style.background = "#f59e0b"; fill.innerText = "In Progress";
-                display.style.background = "#fef3c7"; display.style.color = "#92400e";
-            } else {
-                fill.style.width = "100%"; fill.style.background = "#10b981"; fill.innerText = "Resolved";
-                display.style.background = "#d1fae5"; display.style.color = "#065f46";
-            }
-        }
-
-        function toggleHeatmap() {
-            const heatmap = document.getElementById('heatmapContainer');
-            heatmap.classList.toggle('hidden');
-        }
-
-        function upvote() {
-            let count = parseInt(document.getElementById('upvoteCount').innerText);
-            document.getElementById('upvoteCount').innerText = count + 1;
-            alert("Duplicate merged into cluster! Affected count increased. Officer priority updated.");
-        }
-    </script>
+// ---------- TOAST ----------
+function showToast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  t.style.animation = 'none'; void t.offsetWidth; t.style.animation = '';   // replay slide-in
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.style.display = 'none'; }, 4000);
+}
+</script>
 </body>
 </html>
