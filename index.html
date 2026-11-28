@@ -135,9 +135,8 @@
                     
                     <button onclick="toggleHeatmap()" style="background: #ef4444; margin-top: 15px; margin-bottom: 15px; width: auto;">🔥 View Area Hotspot Heatmap</button>
                     
-                    <!-- CUSTOM HEATMAP MATCHING TABLE DATA -->
+                    <!-- CUSTOM HEATMAP -->
                     <div id="heatmapContainer" class="hidden" style="margin-bottom: 20px; padding: 15px; background: #1e293b; border-radius: 8px; border: 1px solid #e2e8f0; position: relative;">
-                        <!-- Map Grid Background -->
                         <div style="position: absolute; top:0; left:0; right:0; bottom:0; background-image: linear-gradient(rgba(255,255,255,0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.1) 1px, transparent 1px); background-size: 40px 40px; opacity: 0.3;"></div>
                         
                         <h4 style="margin-top: 0; color: #ef4444; position: relative; z-index: 2;">Live Issue Density Heatmap (GPS Enabled)</h4>
@@ -157,7 +156,7 @@
                     <table>
                         <thead>
                             <tr>
-                                <th>Photo</th><th>ID</th><th>Issue Type</th><th>Location</th><th>Affected</th><th>Status Action</th>
+                                <th>Photo</th><th>ID</th><th>Issue Type</th><th>Location</th><th>Affected (Sorted)</th><th>Status Action</th>
                             </tr>
                         </thead>
                         <tbody id="adminTableBody">
@@ -223,88 +222,103 @@
                 document.getElementById('citizenPhotoPreview').src = photoData;
             }
             
-            const tbody = document.getElementById('adminTableBody');
-            const newRow = `
-                <tr style="background: #eff6ff;">
-                    <td><img src="${photoData || ''}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px; display: ${photoData ? 'block' : 'none'};"></td>
-                    <td><strong>${currentId}</strong></td>
-                    <td>${type}</td>
-                    <td>${loc}</td>
-                    <td><strong>1</strong></td>
-                    <td>
-                        <select onchange="updateStatus(this.value)" style="margin:0; padding: 5px;">
-                            <option value="Pending">Pending</option>
-                            <option value="In Progress">In Progress</option>
-                            <option value="Resolved">Resolved</option>
-                        </select>
-                    </td>
-                </tr>
-            `;
-            tbody.insertAdjacentHTML('afterbegin', newRow);
+            // Create the new row object
+            const newReport = {
+                id: currentId,
+                issue: type,
+                loc: loc,
+                aff: 1, // Starts with 1 affected person
+                photo: photoData || "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=100&q=80"
+            };
+
+            // Add it to our global data array and re-sort/re-render
+            if(window.globalReportsData) {
+                window.globalReportsData.push(newReport);
+                renderTable(window.globalReportsData);
+            } else {
+                // If data hasn't loaded yet, just add it to the table manually
+                const tbody = document.getElementById('adminTableBody');
+                const newRow = `
+                    <tr style="background: #eff6ff;">
+                        <td><img src="${newReport.photo}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;"></td>
+                        <td><strong>${newReport.id}</strong></td>
+                        <td>${newReport.issue}</td>
+                        <td>${newReport.loc}</td>
+                        <td><strong>1</strong></td>
+                        <td>
+                            <select onchange="updateStatus(this.value)" style="margin:0; padding: 5px;">
+                                <option value="Pending">Pending</option>
+                                <option value="In Progress">In Progress</option>
+                                <option value="Resolved">Resolved</option>
+                            </select>
+                        </td>
+                    </tr>
+                `;
+                tbody.insertAdjacentHTML('afterbegin', newRow);
+            }
+            
             currentId = "CF-" + Math.floor(1000 + Math.random() * 9000);
         }
 
-        // LOADS THE 15 REPORTS AUTOMATICALLY (MATCHING THE HEATMAP)
         function load15Reports() {
-            const tbody = document.getElementById('adminTableBody');
-            tbody.innerHTML = ""; 
-            
             const photos = [
                 "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=100&q=80", // Pothole
                 "https://images.unsplash.com/photo-1530587191325-3db32d826c18?auto=format&fit=crop&w=100&q=80", // Garbage
                 "https://images.unsplash.com/photo-1517594685743-2815fb7a0b25?auto=format&fit=crop&w=100&q=80"  // Light
             ];
             
-            // We specifically create this data so it MATCHES the heatmap colors
+            // Data specifically crafted to match heatmap
             const mockData = [
-                // MAIN MARKET (5 Reports - High Density)
-                { issue: "Pothole", loc: "Main Market", aff: 45 },
-                { issue: "Garbage", loc: "Main Market", aff: 32 },
-                { issue: "Streetlight", loc: "Main Market", aff: 28 },
-                { issue: "Pothole", loc: "Main Market", aff: 51 },
-                { issue: "Garbage", loc: "Main Market", aff: 19 },
+                // MAIN MARKET (High)
+                { id: "CF-1001", issue: "Pothole", loc: "Main Market", aff: 45, photo: photos[0] },
+                { id: "CF-1002", issue: "Garbage", loc: "Main Market", aff: 32, photo: photos[1] },
+                { id: "CF-1003", issue: "Streetlight", loc: "Main Market", aff: 28, photo: photos[2] },
+                { id: "CF-1004", issue: "Pothole", loc: "Main Market", aff: 51, photo: photos[0] },
+                { id: "CF-1005", issue: "Garbage", loc: "Main Market", aff: 19, photo: photos[1] },
                 
-                // BUS STAND (4 Reports - High Density)
-                { issue: "Pothole", loc: "Bus Stand", aff: 38 },
-                { issue: "Garbage", loc: "Bus Stand", aff: 44 },
-                { issue: "Pothole", loc: "Bus Stand", aff: 22 },
-                { issue: "Streetlight", loc: "Bus Stand", aff: 35 },
+                // BUS STAND (High)
+                { id: "CF-1006", issue: "Pothole", loc: "Bus Stand", aff: 38, photo: photos[0] },
+                { id: "CF-1007", issue: "Garbage", loc: "Bus Stand", aff: 44, photo: photos[1] },
+                { id: "CF-1008", issue: "Pothole", loc: "Bus Stand", aff: 22, photo: photos[0] },
+                { id: "CF-1009", issue: "Streetlight", loc: "Bus Stand", aff: 35, photo: photos[2] },
 
-                // RAILWAY STN (3 Reports - High Density)
-                { issue: "Pothole", loc: "Railway Station", aff: 29 },
-                { issue: "Garbage", loc: "Railway Station", aff: 40 },
-                { issue: "Pothole", loc: "Railway Station", aff: 17 },
+                // RAILWAY STN (High)
+                { id: "CF-1010", issue: "Pothole", loc: "Railway Station", aff: 29, photo: photos[0] },
+                { id: "CF-1011", issue: "Garbage", loc: "Railway Station", aff: 40, photo: photos[1] },
+                { id: "CF-1012", issue: "Pothole", loc: "Railway Station", aff: 17, photo: photos[0] },
 
-                // SCHOOL ZONE (2 Reports - Medium Density)
-                { issue: "Streetlight", loc: "School Zone", aff: 12 },
-                { issue: "Pothole", loc: "School Zone", aff: 9 },
+                // SCHOOL ZONE (Medium)
+                { id: "CF-1013", issue: "Streetlight", loc: "School Zone", aff: 12, photo: photos[2] },
+                { id: "CF-1014", issue: "Pothole", loc: "School Zone", aff: 9, photo: photos[0] },
 
-                // RESIDENTIAL (1 Report - Medium Density)
-                { issue: "Garbage", loc: "Residential Colony", aff: 8 },
-
-                // CITY PARK (1 Report - Low Density) & HOSPITAL (1 Report - Low Density) -> 15 total
-                { issue: "Streetlight", loc: "City Park", aff: 3 }
+                // RESIDENTIAL (Medium) / CITY PARK (Low)
+                { id: "CF-1015", issue: "Garbage", loc: "City Park", aff: 3, photo: photos[1] }
             ];
 
-            // Shuffle the array so the table looks natural, not grouped by location
-            mockData.sort(() => Math.random() - 0.5);
+            // SAVE DATA GLOBALLY SO WE CAN SORT IT
+            window.globalReportsData = mockData;
+            
+            // RENDER THE TABLE
+            renderTable(window.globalReportsData);
+        }
 
-            for(let i=0; i<mockData.length; i++) {
-                const data = mockData[i];
-                
-                let photo = photos[0]; // Default Pothole
-                if (data.issue === "Garbage") photo = photos[1];
-                if (data.issue === "Streetlight") photo = photos[2];
+        // NEW FUNCTION TO SORT AND DRAW THE TABLE
+        function renderTable(data) {
+            const tbody = document.getElementById('adminTableBody');
+            tbody.innerHTML = "";
 
-                const id = "CF-" + (1000 + i + 1);
+            // THIS LINE SORTS THE DATA (HIGHEST AFFECTED ON TOP)
+            data.sort((a, b) => b.aff - a.aff);
 
+            for(let i=0; i<data.length; i++) {
+                const rowData = data[i];
                 const row = `
                     <tr>
-                        <td><img src="${photo}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;"></td>
-                        <td><strong>${id}</strong></td>
-                        <td>${data.issue}</td>
-                        <td>${data.loc}</td>
-                        <td><strong style="color: #ef4444;">${data.aff}</strong></td>
+                        <td><img src="${rowData.photo}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;"></td>
+                        <td><strong>${rowData.id}</strong></td>
+                        <td>${rowData.issue}</td>
+                        <td>${rowData.loc}</td>
+                        <td><strong style="color: #ef4444;">${rowData.aff}</strong></td>
                         <td>
                             <select onchange="updateStatus(this.value)" style="margin:0; padding: 5px;">
                                 <option value="Pending">Pending</option>
