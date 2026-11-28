@@ -57,9 +57,9 @@
         th { background: #f8fafc; padding: 12px; text-align: left; border-bottom: 2px solid #e2e8f0; }
         td { padding: 12px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
 
-        /* NEW CUSTOM HEATMAP STYLES */
+        /* HEATMAP STYLES */
         .heatmap-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 15px; }
-        .heat-cell { height: 80px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: bold; color: white; text-shadow: 1px 1px 2px rgba(0,0,0,0.5); opacity: 0.8; }
+        .heat-cell { height: 80px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: bold; color: white; text-shadow: 1px 1px 2px rgba(0,0,0,0.5); opacity: 0.9; text-align: center; padding: 10px;}
     </style>
 </head>
 <body>
@@ -97,7 +97,7 @@
                         <option value="Streetlight">💡 Broken Streetlight</option>
                     </select>
                     <input type="file" id="photoProof" accept="image/*" onchange="previewPhoto(event)">
-                    <input type="text" id="location" placeholder="📍 Tag Location (e.g., Ward 4, Main St)" value="Ward 4, Main St">
+                    <input type="text" id="location" placeholder="📍 Tag Location (e.g., Main Market, Sector 4)" value="Main Market">
                     <button onclick="submitReport()">Submit Report</button>
                 </div>
 
@@ -115,7 +115,7 @@
                     <h3 style="margin-top: 20px;">Location Map:</h3>
                     <div id="map">
                         <div class="map-pin"></div>
-                        <div class="map-text">📍 GPS: 29.0588, 76.0856 (Ward 4)</div>
+                        <div class="map-text">📍 GPS: 29.0588, 76.0856</div>
                     </div>
 
                     <div class="cluster">
@@ -129,23 +129,29 @@
             <!-- ADMIN DASHBOARD -->
             <div id="adminView" class="hidden">
                 <div class="card">
-                    <h2 style="margin: 0;">Officer Dashboard</h2>
-                    <p style="margin-top: 5px;">Auto-ordered by urgency and affected citizens.</p>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <h2 style="margin: 0;">Officer Dashboard</h2>
+                            <p style="margin-top: 5px;">Auto-ordered by urgency and affected citizens.</p>
+                        </div>
+                        <!-- THIS IS THE NEW NORMAL BUTTON -->
+                        <button onclick="loadMockData()" style="width: auto; background: #10b981; padding: 10px 20px; font-size: 14px;">🔄 Refresh Officer Queue</button>
+                    </div>
                     
-                    <button onclick="toggleHeatmap()" style="background: #ef4444; margin-bottom: 15px; width: auto;">🔥 View Ward Hotspot Heatmap</button>
+                    <button onclick="toggleHeatmap()" style="background: #ef4444; margin-top: 15px; margin-bottom: 15px; width: auto;">🔥 View Area Hotspot Heatmap</button>
                     
                     <!-- NEW REAL HEATMAP -->
                     <div id="heatmapContainer" class="hidden" style="margin-bottom: 20px; padding: 15px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
                         <h4 style="margin-top: 0; color: #ef4444;">Live Issue Density Map</h4>
                         <div class="heatmap-grid">
-                            <div class="heat-cell" style="background: #ef4444;">Ward 4<br>High</div>
-                            <div class="heat-cell" style="background: #f59e0b;">Ward 2<br>Medium</div>
-                            <div class="heat-cell" style="background: #10b981;">Ward 1<br>Low</div>
-                            <div class="heat-cell" style="background: #ef4444;">Ward 5<br>High</div>
-                            <div class="heat-cell" style="background: #10b981;">Ward 3<br>Low</div>
-                            <div class="heat-cell" style="background: #f59e0b;">Ward 6<br>Medium</div>
-                            <div class="heat-cell" style="background: #ef4444;">Ward 8<br>High</div>
-                            <div class="heat-cell" style="background: #10b981;">Ward 7<br>Low</div>
+                            <div class="heat-cell" style="background: #ef4444;">Main Market<br>High Density</div>
+                            <div class="heat-cell" style="background: #f59e0b;">School Zone<br>Medium Density</div>
+                            <div class="heat-cell" style="background: #10b981;">City Park<br>Low Density</div>
+                            <div class="heat-cell" style="background: #ef4444;">Bus Stand<br>High Density</div>
+                            <div class="heat-cell" style="background: #10b981;">Hospital Rd<br>Low Density</div>
+                            <div class="heat-cell" style="background: #f59e0b;">Residential<br>Medium Density</div>
+                            <div class="heat-cell" style="background: #ef4444;">Railway Stn<br>High Density</div>
+                            <div class="heat-cell" style="background: #10b981;">Village Area<br>Low Density</div>
                         </div>
                         <p style="font-size: 14px; color: #64748b; text-align: center; margin-bottom: 0;">Red = Most Affected Area. Green = Least Affected Area.</p>
                     </div>
@@ -157,7 +163,7 @@
                             </tr>
                         </thead>
                         <tbody id="adminTableBody">
-                            <!-- Data goes here -->
+                            <!-- Data goes here automatically when you click Admin Dashboard -->
                         </tbody>
                     </table>
                 </div>
@@ -167,13 +173,7 @@
 
     <script>
         let currentId = "CF-" + Math.floor(Math.random() * 1000);
-
-        // SECRET KEYBOARD SHORTCUT: Press Ctrl+Shift+A to load the 15 reports
-        document.addEventListener('keydown', function(e) {
-            if (e.ctrlKey && e.shiftKey && e.code === 'KeyA') {
-                loadMockData();
-            }
-        });
+        let mockDataLoaded = false;
 
         function login(type) {
             document.getElementById('loginView').classList.add('hidden');
@@ -194,6 +194,12 @@
             } else {
                 document.getElementById('adminView').classList.remove('hidden');
                 document.getElementById('tabAdmin').classList.add('active');
+                
+                // Auto-load the 15 people data if it hasn't loaded yet
+                if(!mockDataLoaded) {
+                    loadMockData();
+                    mockDataLoaded = true;
+                }
             }
         }
 
@@ -220,6 +226,7 @@
                 document.getElementById('citizenPhotoPreview').src = photoData;
             }
             
+            // Add this new report to the top of the admin table
             const tbody = document.getElementById('adminTableBody');
             const newRow = `
                 <tr style="background: #eff6ff;">
@@ -240,13 +247,13 @@
             tbody.insertAdjacentHTML('afterbegin', newRow);
         }
 
+        // Loads 15 realistic reports
         function loadMockData() {
             const tbody = document.getElementById('adminTableBody');
             tbody.innerHTML = ""; 
             
             const issues = ["Pothole", "Garbage", "Streetlight"];
-            const locations = ["Ward 1, Market", "Ward 2, School", "Ward 3, Park", "Ward 4, Main St", "Ward 5, Hospital"];
-            // Using reliable placeholder images so they don't break
+            const locations = ["Main Market", "School Zone", "City Park", "Bus Stand", "Hospital Rd", "Residential Colony", "Railway Station"];
             const photos = [
                 "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=100&q=80", 
                 "https://images.unsplash.com/photo-1530587191325-3db32d826c18?auto=format&fit=crop&w=100&q=80", 
