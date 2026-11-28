@@ -135,7 +135,7 @@
                     
                     <button onclick="toggleHeatmap()" style="background: #ef4444; margin-top: 15px; margin-bottom: 15px; width: auto;">🔥 View Area Hotspot Heatmap</button>
                     
-                    <!-- CUSTOM HEATMAP (No external library needed) -->
+                    <!-- CUSTOM HEATMAP MATCHING TABLE DATA -->
                     <div id="heatmapContainer" class="hidden" style="margin-bottom: 20px; padding: 15px; background: #1e293b; border-radius: 8px; border: 1px solid #e2e8f0; position: relative;">
                         <!-- Map Grid Background -->
                         <div style="position: absolute; top:0; left:0; right:0; bottom:0; background-image: linear-gradient(rgba(255,255,255,0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.1) 1px, transparent 1px); background-size: 40px 40px; opacity: 0.3;"></div>
@@ -244,34 +244,67 @@
             currentId = "CF-" + Math.floor(1000 + Math.random() * 9000);
         }
 
+        // LOADS THE 15 REPORTS AUTOMATICALLY (MATCHING THE HEATMAP)
         function load15Reports() {
             const tbody = document.getElementById('adminTableBody');
             tbody.innerHTML = ""; 
             
-            const issues = ["Pothole", "Garbage", "Streetlight"];
-            const locations = ["Main Market", "School Zone", "City Park", "Bus Stand", "Hospital Rd", "Residential Colony", "Railway Station"];
-            
-            // THESE ARE THE WORKING UNSPLASH LINKS YOU LIKED
             const photos = [
-                "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=100&q=80", 
-                "https://images.unsplash.com/photo-1530587191325-3db32d826c18?auto=format&fit=crop&w=100&q=80", 
-                "https://images.unsplash.com/photo-1517594685743-2815fb7a0b25?auto=format&fit=crop&w=100&q=80"
+                "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=100&q=80", // Pothole
+                "https://images.unsplash.com/photo-1530587191325-3db32d826c18?auto=format&fit=crop&w=100&q=80", // Garbage
+                "https://images.unsplash.com/photo-1517594685743-2815fb7a0b25?auto=format&fit=crop&w=100&q=80"  // Light
             ];
             
-            for(let i=1; i<=15; i++) {
-                const issue = issues[Math.floor(Math.random() * issues.length)];
-                const loc = locations[Math.floor(Math.random() * locations.length)];
-                const photo = photos[Math.floor(Math.random() * photos.length)];
-                const affected = Math.floor(Math.random() * 50) + 5;
-                const id = "CF-" + (1000 + i);
+            // We specifically create this data so it MATCHES the heatmap colors
+            const mockData = [
+                // MAIN MARKET (5 Reports - High Density)
+                { issue: "Pothole", loc: "Main Market", aff: 45 },
+                { issue: "Garbage", loc: "Main Market", aff: 32 },
+                { issue: "Streetlight", loc: "Main Market", aff: 28 },
+                { issue: "Pothole", loc: "Main Market", aff: 51 },
+                { issue: "Garbage", loc: "Main Market", aff: 19 },
+                
+                // BUS STAND (4 Reports - High Density)
+                { issue: "Pothole", loc: "Bus Stand", aff: 38 },
+                { issue: "Garbage", loc: "Bus Stand", aff: 44 },
+                { issue: "Pothole", loc: "Bus Stand", aff: 22 },
+                { issue: "Streetlight", loc: "Bus Stand", aff: 35 },
+
+                // RAILWAY STN (3 Reports - High Density)
+                { issue: "Pothole", loc: "Railway Station", aff: 29 },
+                { issue: "Garbage", loc: "Railway Station", aff: 40 },
+                { issue: "Pothole", loc: "Railway Station", aff: 17 },
+
+                // SCHOOL ZONE (2 Reports - Medium Density)
+                { issue: "Streetlight", loc: "School Zone", aff: 12 },
+                { issue: "Pothole", loc: "School Zone", aff: 9 },
+
+                // RESIDENTIAL (1 Report - Medium Density)
+                { issue: "Garbage", loc: "Residential Colony", aff: 8 },
+
+                // CITY PARK (1 Report - Low Density) & HOSPITAL (1 Report - Low Density) -> 15 total
+                { issue: "Streetlight", loc: "City Park", aff: 3 }
+            ];
+
+            // Shuffle the array so the table looks natural, not grouped by location
+            mockData.sort(() => Math.random() - 0.5);
+
+            for(let i=0; i<mockData.length; i++) {
+                const data = mockData[i];
+                
+                let photo = photos[0]; // Default Pothole
+                if (data.issue === "Garbage") photo = photos[1];
+                if (data.issue === "Streetlight") photo = photos[2];
+
+                const id = "CF-" + (1000 + i + 1);
 
                 const row = `
                     <tr>
                         <td><img src="${photo}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;"></td>
                         <td><strong>${id}</strong></td>
-                        <td>${issue}</td>
-                        <td>${loc}</td>
-                        <td><strong style="color: #ef4444;">${affected}</strong></td>
+                        <td>${data.issue}</td>
+                        <td>${data.loc}</td>
+                        <td><strong style="color: #ef4444;">${data.aff}</strong></td>
                         <td>
                             <select onchange="updateStatus(this.value)" style="margin:0; padding: 5px;">
                                 <option value="Pending">Pending</option>
