@@ -3,71 +3,95 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Smart CivicFix - Phase 3</title>
+    <title>Smart CivicFix - Final</title>
     
     <style>
-        :root { --primary: #2563eb; --bg: #f8fafc; --text: #1e293b; --card: #ffffff; }
-        body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 20px; }
-        .container { max-width: 800px; margin: 0 auto; }
-        .header { text-align: center; margin-bottom: 30px; }
-        .card { background: var(--card); padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 20px; }
-        input, select, button { width: 100%; padding: 10px; margin: 8px 0; border: 1px solid #cbd5e1; border-radius: 4px; box-sizing: border-box; font-size: 16px;}
-        button { background: var(--primary); color: white; border: none; cursor: pointer; font-weight: bold; border-radius: 4px; }
-        button:hover { background: #1d4ed8; }
+        :root { --primary: #2563eb; --bg: #f1f5f9; --text: #1e293b; --card: #ffffff; }
+        
+        /* Full Screen & Background */
+        body { 
+            font-family: system-ui, -apple-system, sans-serif; 
+            background-color: var(--bg); 
+            color: var(--text); 
+            margin: 0; 
+            padding: 0; 
+            min-height: 100vh;
+            /* Adding faint background icons */
+            background-image: url('https://www.transparenttextures.com/patterns/diagmonds-light.png'), 
+                              url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><text x="50" y="50" font-size="40" text-anchor="middle" dominant-baseline="middle" opacity="0.05">🕳️ 🗑️ 💡</text></svg>');
+            background-size: auto, 200px 200px;
+        }
+        
+        /* Full width container */
+        .container { width: 95%; max-width: 1400px; margin: 0 auto; padding: 20px 0; }
+        
+        /* Big Logo Header */
+        .header { text-align: center; padding: 20px 0 30px 0; }
+        .header h1 { font-size: 48px; margin: 0; color: var(--primary); text-transform: uppercase; letter-spacing: 2px; text-shadow: 2px 2px 4px rgba(0,0,0,0.1); }
+        .header p { font-size: 20px; color: #64748b; margin-top: 10px; font-weight: bold; }
+
+        .card { background: var(--card); padding: 30px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); margin-bottom: 20px; border-top: 5px solid var(--primary); }
+        
+        input, select, button { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; font-size: 16px;}
+        button { background: var(--primary); color: white; border: none; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        button:hover { background: #1d4ed8; transform: translateY(-2px); }
         .hidden { display: none; }
-        .badge { background: #dbeafe; color: #1e40af; padding: 4px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; }
-        .progress-bar { width: 100%; background: #e2e8f0; border-radius: 4px; height: 20px; margin-top: 10px; }
-        .progress-fill { height: 100%; background: #ef4444; border-radius: 4px; text-align: center; color: white; font-size: 12px; line-height: 20px; transition: width 0.3s; }
-        .cluster { border-left: 4px solid #f59e0b; padding-left: 10px; margin: 10px 0; background: #fffbeb; padding: 10px; border-radius: 4px; }
-        .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
-        .tabs button { flex: 1; background: #e2e8f0; color: var(--text); }
-        .tabs button.active { background: var(--primary); color: white; }
         
-        /* Custom Map Style */
+        .badge { background: #dbeafe; color: #1e40af; padding: 6px 12px; border-radius: 12px; font-size: 14px; font-weight: bold; }
+        .progress-bar { width: 100%; background: #e2e8f0; border-radius: 4px; height: 24px; margin-top: 10px; }
+        .progress-fill { height: 100%; background: #ef4444; border-radius: 4px; text-align: center; color: white; font-size: 14px; line-height: 24px; transition: width 0.3s; }
+        
+        .cluster { border-left: 6px solid #f59e0b; background: #fffbeb; padding: 15px; border-radius: 6px; margin-top: 20px;}
+        
+        .tabs { display: flex; gap: 15px; margin-bottom: 20px; }
+        .tabs button { flex: 1; background: #e2e8f0; color: var(--text); font-size: 18px; padding: 15px; }
+        .tabs button.active { background: var(--primary); color: white; box-shadow: 0 4px 10px rgba(37, 99, 235, 0.3); }
+        
+        /* Map Styles */
         #map { height: 200px; width: 100%; border-radius: 8px; margin-top: 10px; background: #e5e7eb; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px solid #cbd5e1; position: relative; overflow: hidden;}
+        #map::before { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-image: linear-gradient(#d1d5db 1px, transparent 1px), linear-gradient(90deg, #d1d5db 1px, transparent 1px); background-size: 30px 30px; opacity: 0.5; }
+        .map-pin { width: 30px; height: 30px; background: #ef4444; border-radius: 50%; position: relative; z-index: 10; animation: pulse 1.5s infinite; border: 4px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.3); }
+        .map-text { z-index: 10; margin-top: 10px; font-weight: bold; color: #1e293b; background: white; padding: 6px 12px; border-radius: 4px; font-size: 14px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); } 70% { box-shadow: 0 0 0 20px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
         
-        /* Map Background Grid to look like a map */
-        #map::before { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-image: linear-gradient(#d1d5db 1px, transparent 1px), linear-gradient(90deg, #d1d5db 1px, transparent 1px); background-size: 20px 20px; opacity: 0.5; }
-        
-        .map-pin { width: 24px; height: 24px; background: #ef4444; border-radius: 50%; position: relative; z-index: 10; animation: pulse 1.5s infinite; border: 3px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.3); }
-        .map-text { z-index: 10; margin-top: 10px; font-weight: bold; color: #1e293b; background: white; padding: 4px 8px; border-radius: 4px; font-size: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-        
-        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); } 70% { box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
-        
-        .photo-preview { max-width: 100%; max-height: 200px; object-fit: cover; border-radius: 8px; margin-top: 10px; display: none; }
-        .sms-toast { position: fixed; top: 20px; right: 20px; background: #10b981; color: white; padding: 15px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); display: none; z-index: 9999; animation: slideIn 0.3s ease-out; }
+        .photo-preview { max-width: 100%; max-height: 300px; object-fit: cover; border-radius: 8px; margin-top: 10px; display: none; border: 2px solid #cbd5e1; }
+        .sms-toast { position: fixed; top: 20px; right: 20px; background: #10b981; color: white; padding: 15px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); display: none; z-index: 9999; animation: slideIn 0.3s ease-out; font-weight: bold;}
         @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+
+        /* Table Styles */
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th { background: #f8fafc; padding: 12px; text-align: left; border-bottom: 2px solid #e2e8f0; }
+        td { padding: 12px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
     </style>
 </head>
 <body>
-    <!-- SMS Notification Popup -->
     <div id="smsToast" class="sms-toast">
         <strong>📱 SMS Alert Sent!</strong><br>
         <span id="smsMessage">Your issue status has changed.</span>
     </div>
 
     <div class="container">
+        <!-- BIG LOGO HEADER -->
         <div class="header">
             <h1>🏙️ Smart CivicFix</h1>
-            <p>Phase 3 Prototype: Live Maps, Photos & SMS Alerts</p>
+            <p>Easy Reporting and Tracking of Public Issues</p>
         </div>
 
-        <!-- LOGIN SCREEN -->
-        <div id="loginView" class="card">
-            <h2>Select Login Type</h2>
-            <button onclick="login('citizen')">Login as Citizen</button>
-            <button onclick="login('admin')" style="background: #475569;">Login as Officer (Admin)</button>
+        <div id="loginView" class="card" style="max-width: 600px; margin: 0 auto;">
+            <h2 style="text-align: center;">Welcome to Smart CivicFix</h2>
+            <p style="text-align: center; color: #64748b;">Select your login type to continue</p>
+            <button onclick="login('citizen')" style="margin-top: 20px;">Login as Citizen</button>
+            <button onclick="login('admin')" style="background: #475569; margin-top: 10px;">Login as Officer (Admin)</button>
         </div>
 
-        <!-- MAIN APP -->
         <div id="appView" class="hidden">
             <div class="tabs">
-                <button id="tabCitizen" class="active" onclick="switchTab('citizen')">Citizen Portal</button>
-                <button id="tabAdmin" onclick="switchTab('admin')">Admin Dashboard</button>
+                <button id="tabCitizen" class="active" onclick="switchTab('citizen')">👤 Citizen Portal</button>
+                <button id="tabAdmin" onclick="switchTab('admin')">👮 Admin Dashboard</button>
             </div>
 
             <!-- CITIZEN PORTAL -->
-            <div id="citizenView">
+            <div id="citizenView" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
                 <div class="card">
                     <h2>Report an Issue</h2>
                     <select id="issueType">
@@ -80,31 +104,27 @@
                     <button onclick="submitReport()">Submit Report</button>
                 </div>
 
-                <!-- TRACKING CARD -->
                 <div class="card" id="trackingCard" style="display:none;">
                     <h2>Track Status</h2>
-                    <p>Your Tracking ID: <strong id="trackingIdDisplay"></strong></p>
+                    <p>Tracking ID: <strong id="trackingIdDisplay"></strong></p>
                     <p>Status: <span id="statusDisplay" class="badge" style="background:#fee2e2; color:#991b1b;">Pending</span></p>
                     <div class="progress-bar">
                         <div id="progressFill" class="progress-fill" style="width: 25%;">Pending</div>
                     </div>
                     
-                    <h3 style="margin-top: 20px; font-size: 16px;">Uploaded Photo:</h3>
+                    <h3 style="margin-top: 20px;">Uploaded Photo:</h3>
                     <img id="citizenPhotoPreview" class="photo-preview" style="display:block;">
 
-                    <!-- CUSTOM MAP FALLBACK -->
-                    <h3 style="margin-top: 20px; font-size: 16px;">Location Map:</h3>
+                    <h3 style="margin-top: 20px;">Location Map:</h3>
                     <div id="map">
                         <div class="map-pin"></div>
                         <div class="map-text">📍 GPS: 29.0588, 76.0856 (Ward 4)</div>
                     </div>
 
-                    <hr style="margin: 20px 0; border: 0; border-top: 1px solid #e2e8f0;">
-                    
                     <div class="cluster">
-                        <p><strong>Cluster Alert!</strong> 3 other citizens reported a Pothole here.</p>
-                        <button onclick="upvote()" style="background:#f59e0b; width: auto;">👆 I'm Affected Too</button>
-                        <p style="font-size: 12px; margin-top: 5px;">Upvote count: <strong id="upvoteCount">3</strong></p>
+                        <p><strong>Cluster Alert!</strong> Multiple citizens reported a Pothole here.</p>
+                        <button onclick="upvote()" style="background:#f59e0b; width: auto; padding: 10px 20px;">👆 I'm Affected Too</button>
+                        <p style="font-size: 14px; margin-top: 10px;">Upvote count: <strong id="upvoteCount">12</strong></p>
                     </div>
                 </div>
             </div>
@@ -112,25 +132,28 @@
             <!-- ADMIN DASHBOARD -->
             <div id="adminView" class="hidden">
                 <div class="card">
-                    <h2>Officer Dashboard</h2>
-                    <p>Auto-ordered by priority and affected citizens.</p>
-                    <table style="width: 100%; text-align: left; border-collapse: collapse;">
-                        <tr style="border-bottom: 1px solid #e2e8f0;">
-                            <th>Photo</th><th>ID / Issue</th><th>Location</th><th>Affected</th><th>Status</th>
-                        </tr>
-                        <tr>
-                            <td><img id="adminPhotoPreview" style="width: 60px; height: 60px; object-fit: cover; border-radius: 4px; display: none;"></td>
-                            <td><strong id="adminId">-</strong><br><span id="adminIssue">-</span></td>
-                            <td id="adminLoc">-</td>
-                            <td><strong>4</strong></td>
-                            <td>
-                                <select id="adminStatusSelect" onchange="updateStatus(this.value)" style="margin:0; padding: 5px;">
-                                    <option value="Pending">Pending</option>
-                                    <option value="In Progress">In Progress</option>
-                                    <option value="Resolved">Resolved</option>
-                                </select>
-                            </td>
-                        </tr>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                        <h2 style="margin: 0;">Officer Dashboard</h2>
+                        <!-- THE MAGIC BUTTON FOR 15 REPORTS -->
+                        <button onclick="loadMockData()" style="width: auto; background: #8b5cf6; padding: 10px 20px;">⚡ Auto-Generate 15 Mock Reports</button>
+                    </div>
+                    <p>Auto-ordered by urgency and affected citizens.</p>
+                    
+                    <button onclick="toggleHeatmap()" style="background: #ef4444; margin-bottom: 15px; width: auto;">🔥 View Ward Hotspot Heatmap</button>
+                    <div id="heatmapContainer" class="hidden" style="text-align: center; margin-bottom: 20px;">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Heatmap_of_the_2019_Amazon_rainforest_fires.jpg/640px-Heatmap_of_the_2019_Amazon_rainforest_fires.jpg" style="width: 100%; max-height: 200px; object-fit: cover; border-radius: 8px; border: 2px solid #ef4444;" alt="Heatmap">
+                        <p style="font-size: 14px; color: #64748b;">Red zones show high issue density. Deploy teams here.</p>
+                    </div>
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Photo</th><th>ID</th><th>Issue Type</th><th>Location</th><th>Affected</th><th>Status Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminTableBody">
+                            <!-- 15 ROWS WILL GO HERE -->
+                        </tbody>
                     </table>
                 </div>
             </div>
@@ -140,7 +163,6 @@
     <script>
         let currentId = "CF-" + Math.floor(Math.random() * 1000);
 
-        // Login Logic
         function login(type) {
             document.getElementById('loginView').classList.add('hidden');
             document.getElementById('appView').classList.remove('hidden');
@@ -148,23 +170,21 @@
             if (type === 'citizen') switchTab('citizen');
         }
 
-        // Switch between tabs
         function switchTab(view) {
-            document.getElementById('citizenView').classList.add('hidden');
-            document.getElementById('adminView').classList.add('hidden');
+            document.getElementById('citizenView').style.display = 'none';
+            document.getElementById('adminView').style.display = 'none';
             document.getElementById('tabCitizen').classList.remove('active');
             document.getElementById('tabAdmin').classList.remove('active');
 
             if(view === 'citizen') {
-                document.getElementById('citizenView').classList.remove('hidden');
+                document.getElementById('citizenView').style.display = 'grid';
                 document.getElementById('tabCitizen').classList.add('active');
             } else {
-                document.getElementById('adminView').classList.remove('hidden');
+                document.getElementById('adminView').style.display = 'block';
                 document.getElementById('tabAdmin').classList.add('active');
             }
         }
 
-        // Show Photo preview
         function previewPhoto(event) {
             const file = event.target.files[0];
             if (file) {
@@ -176,7 +196,6 @@
             }
         }
 
-        // Submit Report Logic
         function submitReport() {
             const type = document.getElementById('issueType').value;
             const loc = document.getElementById('location').value;
@@ -184,29 +203,79 @@
 
             document.getElementById('trackingCard').style.display = 'block';
             document.getElementById('trackingIdDisplay').innerText = currentId;
-            document.getElementById('adminId').innerText = currentId;
-            document.getElementById('adminIssue').innerText = type;
-            document.getElementById('adminLoc').innerText = loc;
 
-            // Show Photo
             if (photoData) {
                 document.getElementById('citizenPhotoPreview').src = photoData;
-                const adminPhoto = document.getElementById('adminPhotoPreview');
-                adminPhoto.src = photoData;
-                adminPhoto.style.display = 'block';
             }
-
-            document.getElementById('trackingCard').scrollIntoView({ behavior: 'smooth' });
+            
+            // Also add this new report to the Admin table as the first row!
+            const tbody = document.getElementById('adminTableBody');
+            const newRow = `
+                <tr style="background: #eff6ff;">
+                    <td><img src="${photoData || ''}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px; display: ${photoData ? 'block' : 'none'};"></td>
+                    <td><strong>${currentId}</strong></td>
+                    <td>${type}</td>
+                    <td>${loc}</td>
+                    <td><strong>1</strong></td>
+                    <td>
+                        <select onchange="updateStatus(this.value)" style="margin:0; padding: 5px;">
+                            <option value="Pending">Pending</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="Resolved">Resolved</option>
+                        </select>
+                    </td>
+                </tr>
+            `;
+            tbody.insertAdjacentHTML('afterbegin', newRow);
         }
 
-        // Upvote logic
+        // --- MAGIC FUNCTION: 15 MOCK REPORTS ---
+        function loadMockData() {
+            const tbody = document.getElementById('adminTableBody');
+            tbody.innerHTML = ""; // Clear table first
+            
+            const issues = ["Pothole", "Garbage", "Streetlight"];
+            const locations = ["Ward 1, Market", "Ward 2, School", "Ward 3, Park", "Ward 4, Main St", "Ward 5, Hospital"];
+            const photos = ["https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=100&q=80", "https://images.unsplash.com/photo-1530587191325-3db32d826c18?auto=format&fit=crop&w=100&q=80", "https://images.unsplash.com/photo-1517594685743-2815fb7a0b25?auto=format&fit=crop&w=100&q=80"];
+            
+            for(let i=1; i<=15; i++) {
+                const issue = issues[Math.floor(Math.random() * issues.length)];
+                const loc = locations[Math.floor(Math.random() * locations.length)];
+                const photo = photos[Math.floor(Math.random() * photos.length)];
+                const affected = Math.floor(Math.random() * 50) + 5; // Random number 5 to 55
+                const id = "CF-" + (1000 + i);
+
+                const row = `
+                    <tr>
+                        <td><img src="${photo}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;"></td>
+                        <td><strong>${id}</strong></td>
+                        <td>${issue}</td>
+                        <td>${loc}</td>
+                        <td><strong style="color: #ef4444;">${affected}</strong></td>
+                        <td>
+                            <select onchange="updateStatus(this.value)" style="margin:0; padding: 5px;">
+                                <option value="Pending">Pending</option>
+                                <option value="In Progress">In Progress</option>
+                                <option value="Resolved">Resolved</option>
+                            </select>
+                        </td>
+                    </tr>
+                `;
+                tbody.insertAdjacentHTML('beforeend', row);
+            }
+        }
+
+        function toggleHeatmap() {
+            const heatmap = document.getElementById('heatmapContainer');
+            heatmap.classList.toggle('hidden');
+        }
+
         function upvote() {
             let count = parseInt(document.getElementById('upvoteCount').innerText);
             document.getElementById('upvoteCount').innerText = count + 1;
-            alert("Duplicate merged into cluster! Affected count increased. Officer dashboard priority updated.");
+            alert("Duplicate merged into cluster! Affected count increased. Officer priority updated.");
         }
 
-        // Update Status & Trigger SMS
         function updateStatus(status) {
             const display = document.getElementById('statusDisplay');
             const fill = document.getElementById('progressFill');
@@ -224,9 +293,8 @@
                 display.style.background = "#d1fae5"; display.style.color = "#065f46";
             }
 
-            // Trigger Fake SMS Alert
             const toast = document.getElementById('smsToast');
-            document.getElementById('smsMessage').innerText = "Issue " + currentId + " is now: " + status;
+            document.getElementById('smsMessage').innerText = "Issue updated to: " + status;
             toast.style.display = 'block';
             setTimeout(() => { toast.style.display = 'none'; }, 4000);
         }
