@@ -102,10 +102,21 @@
                     <button onclick="submitReport()">Submit Report</button>
                 </div>
 
+                <!-- NEW: TRACK EXISTING REPORT SECTION -->
+                <div class="card" style="background: #f8fafc;">
+                    <h2>Track Existing Report</h2>
+                    <p style="font-size: 14px; color: #64748b; margin-bottom: 10px;">Enter your Tracking ID to check the status.</p>
+                    <div style="display: flex; gap: 10px;">
+                        <input type="text" id="trackInput" placeholder="e.g., CF-1004" style="margin: 0;">
+                        <button onclick="trackReport()" style="width: auto; margin: 0; padding: 0 20px; background: #475569;">Track</button>
+                    </div>
+                </div>
+
                 <div class="card" id="trackingCard" style="display:none;">
                     <h2>Track Status</h2>
                     <p>Tracking ID: <strong id="trackingIdDisplay"></strong></p>
-                    <p>Status: <span id="statusDisplay" class="badge" style="background:#fee2e2; color:#991b1b;">Pending</span></p>
+                    <p>Issue: <span id="trackingIssueDisplay" class="badge" style="background:#e2e8f0; color:#475569;">-</span></p>
+                    <p>Status: <span id="statusDisplay" class="badge">Pending</span></p>
                     <div class="progress-bar">
                         <div id="progressFill" class="progress-fill" style="width: 25%;">Pending</div>
                     </div>
@@ -135,10 +146,8 @@
                     
                     <button onclick="toggleHeatmap()" style="background: #ef4444; margin-top: 15px; margin-bottom: 15px; width: auto;">🔥 View Area Hotspot Heatmap</button>
                     
-                    <!-- CUSTOM HEATMAP -->
                     <div id="heatmapContainer" class="hidden" style="margin-bottom: 20px; padding: 15px; background: #1e293b; border-radius: 8px; border: 1px solid #e2e8f0; position: relative;">
                         <div style="position: absolute; top:0; left:0; right:0; bottom:0; background-image: linear-gradient(rgba(255,255,255,0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.1) 1px, transparent 1px); background-size: 40px 40px; opacity: 0.3;"></div>
-                        
                         <h4 style="margin-top: 0; color: #ef4444; position: relative; z-index: 2;">Live Issue Density Heatmap (GPS Enabled)</h4>
                         <div class="heatmap-grid" style="position: relative; z-index: 2;">
                             <div class="heat-cell" style="background: #ef4444;">Main Market<br>High Density</div>
@@ -213,105 +222,97 @@
         function submitReport() {
             const type = document.getElementById('issueType').value;
             const loc = document.getElementById('location').value;
-            const photoData = localStorage.getItem('civicPhoto');
+            const photoData = localStorage.getItem('civicPhoto') || "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=100&q=80";
 
+            // Show the tracking card for the new submission
             document.getElementById('trackingCard').style.display = 'block';
             document.getElementById('trackingIdDisplay').innerText = currentId;
-
+            document.getElementById('trackingIssueDisplay').innerText = type;
+            updateStatusUI("Pending"); // Start as pending
+            
             if (photoData) {
                 document.getElementById('citizenPhotoPreview').src = photoData;
             }
             
-            // Create the new row object
             const newReport = {
                 id: currentId,
                 issue: type,
                 loc: loc,
-                aff: 1, // Starts with 1 affected person
-                photo: photoData || "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=100&q=80"
+                aff: 1, 
+                photo: photoData,
+                status: "Pending" // NEW: Save status in data
             };
 
-            // Add it to our global data array and re-sort/re-render
             if(window.globalReportsData) {
                 window.globalReportsData.push(newReport);
                 renderTable(window.globalReportsData);
-            } else {
-                // If data hasn't loaded yet, just add it to the table manually
-                const tbody = document.getElementById('adminTableBody');
-                const newRow = `
-                    <tr style="background: #eff6ff;">
-                        <td><img src="${newReport.photo}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;"></td>
-                        <td><strong>${newReport.id}</strong></td>
-                        <td>${newReport.issue}</td>
-                        <td>${newReport.loc}</td>
-                        <td><strong>1</strong></td>
-                        <td>
-                            <select onchange="updateStatus(this.value)" style="margin:0; padding: 5px;">
-                                <option value="Pending">Pending</option>
-                                <option value="In Progress">In Progress</option>
-                                <option value="Resolved">Resolved</option>
-                            </select>
-                        </td>
-                    </tr>
-                `;
-                tbody.insertAdjacentHTML('afterbegin', newRow);
             }
             
             currentId = "CF-" + Math.floor(1000 + Math.random() * 9000);
         }
 
+        // NEW: Track Existing Report Function
+        function trackReport() {
+            const searchId = document.getElementById('trackInput').value.trim().toUpperCase();
+            if(!searchId) return;
+
+            const foundReport = window.globalReportsData.find(r => r.id === searchId);
+            
+            if (foundReport) {
+                document.getElementById('trackingCard').style.display = 'block';
+                document.getElementById('trackingIdDisplay').innerText = foundReport.id;
+                document.getElementById('trackingIssueDisplay').innerText = foundReport.issue;
+                document.getElementById('citizenPhotoPreview').src = foundReport.photo;
+                updateStatusUI(foundReport.status); // Show specific status
+            } else {
+                alert("Tracking ID not found. Please check and try again.");
+            }
+        }
+
         function load15Reports() {
             const photos = [
-                "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=100&q=80", // Pothole
-                "https://images.unsplash.com/photo-1530587191325-3db32d826c18?auto=format&fit=crop&w=100&q=80", // Garbage
-                "https://images.unsplash.com/photo-1517594685743-2815fb7a0b25?auto=format&fit=crop&w=100&q=80"  // Light
+                "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=100&q=80", 
+                "https://images.unsplash.com/photo-1530587191325-3db32d826c18?auto=format&fit=crop&w=100&q=80", 
+                "https://images.unsplash.com/photo-1517594685743-2815fb7a0b25?auto=format&fit=crop&w=100&q=80"  
             ];
             
-            // Data specifically crafted to match heatmap
             const mockData = [
-                // MAIN MARKET (High)
-                { id: "CF-1001", issue: "Pothole", loc: "Main Market", aff: 45, photo: photos[0] },
-                { id: "CF-1002", issue: "Garbage", loc: "Main Market", aff: 32, photo: photos[1] },
-                { id: "CF-1003", issue: "Streetlight", loc: "Main Market", aff: 28, photo: photos[2] },
-                { id: "CF-1004", issue: "Pothole", loc: "Main Market", aff: 51, photo: photos[0] },
-                { id: "CF-1005", issue: "Garbage", loc: "Main Market", aff: 19, photo: photos[1] },
-                
-                // BUS STAND (High)
-                { id: "CF-1006", issue: "Pothole", loc: "Bus Stand", aff: 38, photo: photos[0] },
-                { id: "CF-1007", issue: "Garbage", loc: "Bus Stand", aff: 44, photo: photos[1] },
-                { id: "CF-1008", issue: "Pothole", loc: "Bus Stand", aff: 22, photo: photos[0] },
-                { id: "CF-1009", issue: "Streetlight", loc: "Bus Stand", aff: 35, photo: photos[2] },
-
-                // RAILWAY STN (High)
-                { id: "CF-1010", issue: "Pothole", loc: "Railway Station", aff: 29, photo: photos[0] },
-                { id: "CF-1011", issue: "Garbage", loc: "Railway Station", aff: 40, photo: photos[1] },
-                { id: "CF-1012", issue: "Pothole", loc: "Railway Station", aff: 17, photo: photos[0] },
-
-                // SCHOOL ZONE (Medium)
-                { id: "CF-1013", issue: "Streetlight", loc: "School Zone", aff: 12, photo: photos[2] },
-                { id: "CF-1014", issue: "Pothole", loc: "School Zone", aff: 9, photo: photos[0] },
-
-                // RESIDENTIAL (Medium) / CITY PARK (Low)
-                { id: "CF-1015", issue: "Garbage", loc: "City Park", aff: 3, photo: photos[1] }
+                { id: "CF-1001", issue: "Pothole", loc: "Main Market", aff: 45, photo: photos[0], status: "Pending" },
+                { id: "CF-1002", issue: "Garbage", loc: "Main Market", aff: 32, photo: photos[1], status: "Pending" },
+                { id: "CF-1003", issue: "Streetlight", loc: "Main Market", aff: 28, photo: photos[2], status: "Pending" },
+                { id: "CF-1004", issue: "Pothole", loc: "Main Market", aff: 51, photo: photos[0], status: "Pending" },
+                { id: "CF-1005", issue: "Garbage", loc: "Main Market", aff: 19, photo: photos[1], status: "Pending" },
+                { id: "CF-1006", issue: "Pothole", loc: "Bus Stand", aff: 38, photo: photos[0], status: "Pending" },
+                { id: "CF-1007", issue: "Garbage", loc: "Bus Stand", aff: 44, photo: photos[1], status: "Pending" },
+                { id: "CF-1008", issue: "Pothole", loc: "Bus Stand", aff: 22, photo: photos[0], status: "Pending" },
+                { id: "CF-1009", issue: "Streetlight", loc: "Bus Stand", aff: 35, photo: photos[2], status: "Pending" },
+                { id: "CF-1010", issue: "Pothole", loc: "Railway Station", aff: 29, photo: photos[0], status: "Pending" },
+                { id: "CF-1011", issue: "Garbage", loc: "Railway Station", aff: 40, photo: photos[1], status: "Pending" },
+                { id: "CF-1012", issue: "Pothole", loc: "Railway Station", aff: 17, photo: photos[0], status: "Pending" },
+                { id: "CF-1013", issue: "Streetlight", loc: "School Zone", aff: 12, photo: photos[2], status: "Pending" },
+                { id: "CF-1014", issue: "Pothole", loc: "School Zone", aff: 9, photo: photos[0], status: "Pending" },
+                { id: "CF-1015", issue: "Garbage", loc: "City Park", aff: 3, photo: photos[1], status: "Pending" }
             ];
 
-            // SAVE DATA GLOBALLY SO WE CAN SORT IT
             window.globalReportsData = mockData;
-            
-            // RENDER THE TABLE
             renderTable(window.globalReportsData);
         }
 
-        // NEW FUNCTION TO SORT AND DRAW THE TABLE
         function renderTable(data) {
             const tbody = document.getElementById('adminTableBody');
             tbody.innerHTML = "";
 
-            // THIS LINE SORTS THE DATA (HIGHEST AFFECTED ON TOP)
+            // Sort highest affected to lowest
             data.sort((a, b) => b.aff - a.aff);
 
             for(let i=0; i<data.length; i++) {
                 const rowData = data[i];
+                
+                // Set the dropdown to match the saved status
+                let selP = rowData.status === "Pending" ? "selected" : "";
+                let selI = rowData.status === "In Progress" ? "selected" : "";
+                let selR = rowData.status === "Resolved" ? "selected" : "";
+
                 const row = `
                     <tr>
                         <td><img src="${rowData.photo}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;"></td>
@@ -320,10 +321,10 @@
                         <td>${rowData.loc}</td>
                         <td><strong style="color: #ef4444;">${rowData.aff}</strong></td>
                         <td>
-                            <select onchange="updateStatus(this.value)" style="margin:0; padding: 5px;">
-                                <option value="Pending">Pending</option>
-                                <option value="In Progress">In Progress</option>
-                                <option value="Resolved">Resolved</option>
+                            <select onchange="updateAdminStatus('${rowData.id}', this.value)" style="margin:0; padding: 5px;">
+                                <option value="Pending" ${selP}>Pending</option>
+                                <option value="In Progress" ${selI}>In Progress</option>
+                                <option value="Resolved" ${selR}>Resolved</option>
                             </select>
                         </td>
                     </tr>
@@ -332,18 +333,22 @@
             }
         }
 
-        function toggleHeatmap() {
-            const heatmap = document.getElementById('heatmapContainer');
-            heatmap.classList.toggle('hidden');
+        // NEW: Update specific report status in the backend data
+        function updateAdminStatus(id, newStatus) {
+            const report = window.globalReportsData.find(r => r.id === id);
+            if(report) {
+                report.status = newStatus;
+                
+                // Show SMS Toast
+                const toast = document.getElementById('smsToast');
+                document.getElementById('smsMessage').innerText = "ID " + id + " updated to: " + newStatus;
+                toast.style.display = 'block';
+                setTimeout(() => { toast.style.display = 'none'; }, 4000);
+            }
         }
 
-        function upvote() {
-            let count = parseInt(document.getElementById('upvoteCount').innerText);
-            document.getElementById('upvoteCount').innerText = count + 1;
-            alert("Duplicate merged into cluster! Affected count increased. Officer priority updated.");
-        }
-
-        function updateStatus(status) {
+        // NEW: Helper to update the citizen UI color and width
+        function updateStatusUI(status) {
             const display = document.getElementById('statusDisplay');
             const fill = document.getElementById('progressFill');
             
@@ -359,11 +364,17 @@
                 fill.style.width = "100%"; fill.style.background = "#10b981"; fill.innerText = "Resolved";
                 display.style.background = "#d1fae5"; display.style.color = "#065f46";
             }
+        }
 
-            const toast = document.getElementById('smsToast');
-            document.getElementById('smsMessage').innerText = "Issue updated to: " + status;
-            toast.style.display = 'block';
-            setTimeout(() => { toast.style.display = 'none'; }, 4000);
+        function toggleHeatmap() {
+            const heatmap = document.getElementById('heatmapContainer');
+            heatmap.classList.toggle('hidden');
+        }
+
+        function upvote() {
+            let count = parseInt(document.getElementById('upvoteCount').innerText);
+            document.getElementById('upvoteCount').innerText = count + 1;
+            alert("Duplicate merged into cluster! Affected count increased. Officer priority updated.");
         }
     </script>
 </body>
