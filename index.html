@@ -5,11 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Smart CivicFix - Final</title>
     
-    <!-- FREE LEAFLET MAP & HEATMAP LIBRARIES -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="https://unpkg.com/leaflet.heat/dist/leaflet-heat.js"></script>
-
     <style>
         :root { --primary: #2563eb; --bg: #f1f5f9; --text: #1e293b; --card: #ffffff; }
         
@@ -20,19 +15,22 @@
             margin: 0; 
             padding: 0; 
             min-height: 100vh;
+            background-image: url('https://www.transparenttextures.com/patterns/diagmonds-light.png'), 
+                              url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><text x="50" y="50" font-size="40" text-anchor="middle" dominant-baseline="middle" opacity="0.05">🕳️ 🗑️ 💡</text></svg>');
+            background-size: auto, 200px 200px;
         }
         
         .container { width: 95%; max-width: 1400px; margin: 0 auto; padding: 20px 0; }
         
         .header { text-align: center; padding: 20px 0 30px 0; }
-        .header h1 { font-size: 48px; margin: 0; color: var(--primary); text-transform: uppercase; letter-spacing: 2px; }
+        .header h1 { font-size: 48px; margin: 0; color: var(--primary); text-transform: uppercase; letter-spacing: 2px; text-shadow: 2px 2px 4px rgba(0,0,0,0.1); }
         .header p { font-size: 20px; color: #64748b; margin-top: 10px; font-weight: bold; }
 
         .card { background: var(--card); padding: 30px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); margin-bottom: 20px; border-top: 5px solid var(--primary); }
         
         input, select, button { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; font-size: 16px;}
         button { background: var(--primary); color: white; border: none; cursor: pointer; font-weight: bold; transition: 0.3s; }
-        button:hover { background: #1d4ed8; }
+        button:hover { background: #1d4ed8; transform: translateY(-2px); }
         .hidden { display: none; }
         
         .badge { background: #dbeafe; color: #1e40af; padding: 6px 12px; border-radius: 12px; font-size: 14px; font-weight: bold; }
@@ -43,18 +41,26 @@
         
         .tabs { display: flex; gap: 15px; margin-bottom: 20px; }
         .tabs button { flex: 1; background: #e2e8f0; color: var(--text); font-size: 18px; padding: 15px; }
-        .tabs button.active { background: var(--primary); color: white; }
+        .tabs button.active { background: var(--primary); color: white; box-shadow: 0 4px 10px rgba(37, 99, 235, 0.3); }
         
-        /* Maps */
-        #citizenMap { height: 200px; width: 100%; border-radius: 8px; margin-top: 10px; border: 1px solid #cbd5e1; z-index: 1; }
-        #heatmapContainer { height: 400px; width: 100%; border-radius: 8px; margin-bottom: 20px; border: 1px solid #e2e8f0; z-index: 1; }
+        /* CITIZEN MAP */
+        #map { height: 200px; width: 100%; border-radius: 8px; margin-top: 10px; background: #e5e7eb; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px solid #cbd5e1; position: relative; overflow: hidden;}
+        #map::before { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-image: linear-gradient(#d1d5db 1px, transparent 1px), linear-gradient(90deg, #d1d5db 1px, transparent 1px); background-size: 30px 30px; opacity: 0.5; }
+        .map-pin { width: 30px; height: 30px; background: #ef4444; border-radius: 50%; position: relative; z-index: 10; animation: pulse 1.5s infinite; border: 4px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.3); }
+        .map-text { z-index: 10; margin-top: 10px; font-weight: bold; color: #1e293b; background: white; padding: 6px 12px; border-radius: 4px; font-size: 14px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); } 70% { box-shadow: 0 0 0 20px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
         
         .photo-preview { max-width: 100%; max-height: 300px; object-fit: cover; border-radius: 8px; margin-top: 10px; display: none; border: 2px solid #cbd5e1; }
-        .sms-toast { position: fixed; top: 20px; right: 20px; background: #10b981; color: white; padding: 15px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); display: none; z-index: 9999; font-weight: bold;}
-        
+        .sms-toast { position: fixed; top: 20px; right: 20px; background: #10b981; color: white; padding: 15px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); display: none; z-index: 9999; animation: slideIn 0.3s ease-out; font-weight: bold;}
+        @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+
         table { width: 100%; border-collapse: collapse; margin-top: 15px; }
         th { background: #f8fafc; padding: 12px; text-align: left; border-bottom: 2px solid #e2e8f0; }
         td { padding: 12px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
+
+        /* CUSTOM HEATMAP STYLES */
+        .heatmap-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 15px; }
+        .heat-cell { height: 80px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: bold; color: white; text-shadow: 1px 1px 2px rgba(0,0,0,0.5); opacity: 0.9; text-align: center; padding: 10px;}
     </style>
 </head>
 <body>
@@ -71,6 +77,7 @@
 
         <div id="loginView" class="card" style="max-width: 600px; margin: 0 auto;">
             <h2 style="text-align: center;">Welcome to Smart CivicFix</h2>
+            <p style="text-align: center; color: #64748b;">Select your login type to continue</p>
             <button onclick="login('citizen')" style="margin-top: 20px;">Login as Citizen</button>
             <button onclick="login('admin')" style="background: #475569; margin-top: 10px;">Login as Officer (Admin)</button>
         </div>
@@ -91,7 +98,7 @@
                         <option value="Streetlight">💡 Broken Streetlight</option>
                     </select>
                     <input type="file" id="photoProof" accept="image/*" onchange="previewPhoto(event)">
-                    <input type="text" id="location" placeholder="📍 Tag Location" value="Main Market">
+                    <input type="text" id="location" placeholder="📍 Tag Location (e.g., Main Market)" value="Main Market">
                     <button onclick="submitReport()">Submit Report</button>
                 </div>
 
@@ -107,7 +114,10 @@
                     <img id="citizenPhotoPreview" class="photo-preview" style="display:block;">
 
                     <h3 style="margin-top: 20px;">Location Map:</h3>
-                    <div id="citizenMap"></div>
+                    <div id="map">
+                        <div class="map-pin"></div>
+                        <div class="map-text">📍 GPS: 29.0588, 76.0856</div>
+                    </div>
 
                     <div class="cluster">
                         <p><strong>Cluster Alert!</strong> Multiple citizens reported a Pothole here.</p>
@@ -125,7 +135,24 @@
                     
                     <button onclick="toggleHeatmap()" style="background: #ef4444; margin-top: 15px; margin-bottom: 15px; width: auto;">🔥 View Area Hotspot Heatmap</button>
                     
-                    <div id="heatmapContainer" class="hidden"></div>
+                    <!-- CUSTOM HEATMAP (No external library needed) -->
+                    <div id="heatmapContainer" class="hidden" style="margin-bottom: 20px; padding: 15px; background: #1e293b; border-radius: 8px; border: 1px solid #e2e8f0; position: relative;">
+                        <!-- Map Grid Background -->
+                        <div style="position: absolute; top:0; left:0; right:0; bottom:0; background-image: linear-gradient(rgba(255,255,255,0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.1) 1px, transparent 1px); background-size: 40px 40px; opacity: 0.3;"></div>
+                        
+                        <h4 style="margin-top: 0; color: #ef4444; position: relative; z-index: 2;">Live Issue Density Heatmap (GPS Enabled)</h4>
+                        <div class="heatmap-grid" style="position: relative; z-index: 2;">
+                            <div class="heat-cell" style="background: #ef4444;">Main Market<br>High Density</div>
+                            <div class="heat-cell" style="background: #f59e0b;">School Zone<br>Medium Density</div>
+                            <div class="heat-cell" style="background: #10b981;">City Park<br>Low Density</div>
+                            <div class="heat-cell" style="background: #ef4444;">Bus Stand<br>High Density</div>
+                            <div class="heat-cell" style="background: #10b981;">Hospital Rd<br>Low Density</div>
+                            <div class="heat-cell" style="background: #f59e0b;">Residential<br>Medium Density</div>
+                            <div class="heat-cell" style="background: #ef4444;">Railway Stn<br>High Density</div>
+                            <div class="heat-cell" style="background: #10b981;">Village Area<br>Low Density</div>
+                        </div>
+                        <p style="font-size: 14px; color: #94a3b8; text-align: center; margin-bottom: 0; position: relative; z-index: 2;">Red = Most Affected Area. Green = Least Affected Area.</p>
+                    </div>
 
                     <table>
                         <thead>
@@ -134,7 +161,7 @@
                             </tr>
                         </thead>
                         <tbody id="adminTableBody">
-                            <!-- Loaded via JS -->
+                            <!-- Data is loaded via JavaScript automatically -->
                         </tbody>
                     </table>
                 </div>
@@ -144,10 +171,7 @@
 
     <script>
         let currentId = "CF-" + Math.floor(1000 + Math.random() * 9000);
-        let hasLoadedMockData = false;
-        
-        let citizenMapInstance = null;
-        let heatmapInstance = null;
+        let hasLoadedMockData = false; 
 
         function login(type) {
             document.getElementById('loginView').classList.add('hidden');
@@ -159,21 +183,20 @@
         function switchTab(view) {
             document.getElementById('citizenView').classList.add('hidden');
             document.getElementById('adminView').classList.add('hidden');
-            
+            document.getElementById('tabCitizen').classList.remove('active');
+            document.getElementById('tabAdmin').classList.remove('active');
+
             if(view === 'citizen') {
                 document.getElementById('citizenView').classList.remove('hidden');
                 document.getElementById('tabCitizen').classList.add('active');
-                document.getElementById('tabAdmin').classList.remove('active');
-                if(citizenMapInstance) citizenMapInstance.invalidateSize();
             } else {
                 document.getElementById('adminView').classList.remove('hidden');
                 document.getElementById('tabAdmin').classList.add('active');
-                document.getElementById('tabCitizen').classList.remove('active');
+                
                 if (!hasLoadedMockData) {
                     load15Reports();
                     hasLoadedMockData = true;
                 }
-                if(heatmapInstance) heatmapInstance.invalidateSize();
             }
         }
 
@@ -200,17 +223,6 @@
                 document.getElementById('citizenPhotoPreview').src = photoData;
             }
             
-            if (!citizenMapInstance) {
-                // USING STANDARD OPENSTREETMAP (NO API KEY NEEDED)
-                citizenMapInstance = L.map('citizenMap').setView([29.0588, 76.0856], 13);
-                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    attribution: '&copy; OpenStreetMap'
-                }).addTo(citizenMapInstance);
-            }
-            
-            L.marker([29.0588, 76.0856]).addTo(citizenMapInstance).bindPopup("Your Reported Issue").openPopup();
-            setTimeout(() => { citizenMapInstance.invalidateSize(); }, 100);
-
             const tbody = document.getElementById('adminTableBody');
             const newRow = `
                 <tr style="background: #eff6ff;">
@@ -239,35 +251,23 @@
             const issues = ["Pothole", "Garbage", "Streetlight"];
             const locations = ["Main Market", "School Zone", "City Park", "Bus Stand", "Hospital Rd", "Residential Colony", "Railway Station"];
             
-            // THESE ARE THE REAL POTHOLE/GARBAGE IMAGES FROM WIKIPEDIA (100% WORKING)
-            const potholeImages = [
-                "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/Pothole_in_Kolkata.jpg/320px-Pothole_in_Kolkata.jpg",
-                "https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/Potholes_in_the_street_of_Kolkata.jpg/320px-Potholes_in_the_street_of_Kolkata.jpg"
+            // THESE ARE THE WORKING UNSPLASH LINKS YOU LIKED
+            const photos = [
+                "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=100&q=80", 
+                "https://images.unsplash.com/photo-1530587191325-3db32d826c18?auto=format&fit=crop&w=100&q=80", 
+                "https://images.unsplash.com/photo-1517594685743-2815fb7a0b25?auto=format&fit=crop&w=100&q=80"
             ];
-            const garbageImages = [
-                "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0d/Garbage_dump_in_India.jpg/320px-Garbage_dump_in_India.jpg",
-                "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Trash_in_the_street_%28India%29.jpg/320px-Trash_in_the_street_%28India%29.jpg"
-            ];
-            const lightImages = [
-                "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1f/Street_light_in_India.jpg/320px-Street_light_in_India.jpg",
-                "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b7/Broken_streetlight.jpg/320px-Broken_streetlight.jpg"
-            ];
-
+            
             for(let i=1; i<=15; i++) {
                 const issue = issues[Math.floor(Math.random() * issues.length)];
                 const loc = locations[Math.floor(Math.random() * locations.length)];
-                
-                let photo = "";
-                if (issue === "Pothole") photo = potholeImages[Math.floor(Math.random() * 2)];
-                else if (issue === "Garbage") photo = garbageImages[Math.floor(Math.random() * 2)];
-                else photo = lightImages[Math.floor(Math.random() * 2)];
-
+                const photo = photos[Math.floor(Math.random() * photos.length)];
                 const affected = Math.floor(Math.random() * 50) + 5;
                 const id = "CF-" + (1000 + i);
 
                 const row = `
                     <tr>
-                        <td><img src="${photo}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;" alt="Issue"></td>
+                        <td><img src="${photo}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;"></td>
                         <td><strong>${id}</strong></td>
                         <td>${issue}</td>
                         <td>${loc}</td>
@@ -288,37 +288,6 @@
         function toggleHeatmap() {
             const heatmap = document.getElementById('heatmapContainer');
             heatmap.classList.toggle('hidden');
-            
-            if (!heatmap.classList.contains('hidden')) {
-                if (!heatmapInstance) {
-                    heatmapInstance = L.map('heatmapContainer').setView([29.0588, 76.0856], 13);
-                    
-                    // STANDARD OPENSTREETMAP (NO API KEY NEEDED)
-                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                        attribution: '&copy; OpenStreetMap'
-                    }).addTo(heatmapInstance);
-                    
-                    // HEATMAP DATA
-                    const heatData = [
-                        [29.0588, 76.0856, 1.0], // Main Market (Red)
-                        [29.0600, 76.0860, 0.9], 
-                        [29.0570, 76.0840, 0.8], 
-                        [29.0700, 76.0900, 0.7], // Bus Stand (Orange/Yellow)
-                        [29.0500, 76.0700, 0.5], // School Zone (Yellow)
-                        [29.0650, 76.0800, 0.4], 
-                        [29.0400, 76.1000, 0.2], // City Park (Green)
-                        [29.0420, 76.0980, 0.1]  
-                    ];
-
-                    L.heatLayer(heatData, {
-                        radius: 40,
-                        blur: 20,
-                        maxZoom: 15,
-                        gradient: {0.2: 'green', 0.5: 'yellow', 0.8: 'red'}
-                    }).addTo(heatmapInstance);
-                }
-                setTimeout(() => { heatmapInstance.invalidateSize(); }, 100);
-            }
         }
 
         function upvote() {
