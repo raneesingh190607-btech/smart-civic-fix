@@ -21,7 +21,9 @@ header{background:linear-gradient(120deg,var(--navy),var(--blue));color:#fff;pad
 #loginBox{max-width:420px;margin:50px auto;background:var(--card);padding:32px;border-radius:14px;box-shadow:0 10px 30px rgba(15,42,82,.12);text-align:center}
 #loginBox svg{width:80px;height:80px;margin-bottom:10px}
 #loginBox h2{margin-bottom:8px;color:var(--navy)}
-#loginBox p{color:var(--mut);margin-bottom:22px;font-size:.95rem}
+#loginBox>p{color:var(--mut);margin-bottom:22px;font-size:.95rem}
+#demoPhotos{margin-top:20px;text-align:left;border-top:1px solid var(--line);padding-top:14px}
+#demoPhotos summary{cursor:pointer;font-weight:600;color:var(--navy)}
 .btn{display:block;width:100%;padding:13px;border:none;border-radius:8px;font-size:1rem;font-weight:600;cursor:pointer;transition:.2s}
 .btn:disabled{opacity:.6;cursor:default}
 .btn.primary{background:var(--blue);color:#fff;margin-bottom:10px}
@@ -117,6 +119,18 @@ td select.s-Resolved{border-color:var(--grn);color:var(--grn)}
     <p>Select your login type to continue (demo – no password)</p>
     <button class="btn primary" data-role="citizen">👤 Login as Citizen</button>
     <button class="btn dark" data-role="admin">👮 Login as Officer (Admin)</button>
+
+    <details id="demoPhotos">
+      <summary>📷 Set real demo photos (optional)</summary>
+      <p class="note" style="margin:8px 0 0;text-align:left">Pick one photo per issue type from your computer. They are saved in this browser and used for all demo reports.</p>
+      <label for="ph-Pothole">Pothole photo</label>
+      <input type="file" id="ph-Pothole" data-phtype="Pothole" accept="image/*">
+      <label for="ph-Garbage">Garbage photo</label>
+      <input type="file" id="ph-Garbage" data-phtype="Garbage" accept="image/*">
+      <label for="ph-Streetlight">Broken streetlight photo</label>
+      <input type="file" id="ph-Streetlight" data-phtype="Streetlight" accept="image/*">
+      <button class="btn sm dark" id="clearPhotos" style="margin-top:12px">Remove demo photos</button>
+    </details>
   </section>
 
   <section id="citizenView" class="hidden">
@@ -195,29 +209,29 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const STATUSES = ['Pending','In Progress','Resolved'];
 const TYPES = ['Pothole','Garbage','Streetlight'];
 const LOCATIONS = ['Main Market','Bus Stand','Railway Station','School Zone','Residential','City Park','Hospital Road','Village Area'];
-const KEY = 'civicfix-v5'; // Forced new key to clear old data
+const KEY = 'civicfix-v5';
+const PHOTO_KEY = 'civicfix-typephotos';
 
-// USING STABLE GOOGLE/UNSPLASH LINKS
-const IMAGES = {
-  Pothole: "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=400&q=80",
-  Garbage: "https://images.unsplash.com/photo-1530587191325-3db32d826c18?auto=format&fit=crop&w=400&q=80",
-  Streetlight: "https://images.unsplash.com/photo-1517594685743-2815fb7a0b25?auto=format&fit=crop&w=400&q=80"
-};
-
+// ---------- PHOTOS ----------
+// Priority: photo uploaded on the report > demo photo you picked for that issue type > built-in icon
 const svgImg = e => 'data:image/svg+xml,' + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100"><rect width="100" height="100" fill="#cbd5e1"/>' +
   '<text x="50" y="68" font-size="52" text-anchor="middle">' + e + '</text></svg>');
-
 const FALLBACK = {Pothole: svgImg('🕳️'), Garbage: svgImg('🗑️'), Streetlight: svgImg('💡')};
-const photoOf = r => r.photo || IMAGES[r.type];
+let typePhotos = {};
+const photoOf = r => r.photo || typePhotos[r.type] || FALLBACK[r.type];
 
-document.addEventListener('error', e => {
-  const img = e.target;
-  if (img.tagName === 'IMG' && img.dataset.type && !img.dataset.fb) {
-    img.dataset.fb = '1';
-    img.src = FALLBACK[img.dataset.type];
-  }
-}, true);
+function loadTypePhotos() {
+  typePhotos = {};
+  try {
+    const d = JSON.parse(localStorage.getItem(PHOTO_KEY) || '{}');
+    TYPES.forEach(t => { if (typeof d[t] === 'string' && d[t].startsWith('data:image/')) typePhotos[t] = d[t]; });
+  } catch (e) {}
+}
+function saveTypePhotos() {
+  try { localStorage.setItem(PHOTO_KEY, JSON.stringify(typePhotos)); return true; }
+  catch (e) { toast('⚠️ Could not save the photo (browser storage full or blocked).', true); return false; }
+}
 
 // ---------- STATE ----------
 let reports = [], voted = new Set(), nextId = 1016, trackedId = null, role = null, toastTimer;
@@ -259,7 +273,7 @@ function normId(s) {
 }
 function toast(msg, warn) {
   const t = $('toast');
-  if (!warn && t.className === 'warn' && t.style.display === 'block') return;   
+  if (!warn && t.className === 'warn' && t.style.display === 'block') return;   // don't hide a warning
   t.textContent = msg; t.className = warn ? 'warn' : ''; t.style.display = 'block';
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.display = 'none', 3500);
 }
@@ -283,7 +297,7 @@ function logout() {
 }
 
 // ---------- SUBMIT ----------
-function downscale(file) {            
+function downscale(file) {            // shrink photos; give up after 8s so the UI never hangs
   const work = new Promise(res => {
     const fr = new FileReader();
     fr.onerror = () => res(null);
@@ -355,7 +369,7 @@ function showTracking(rep) {
   $('trackCard').style.display = 'block';
   $('tId').textContent = rep.id;
   $('tIssue').textContent = rep.type + ' · ' + rep.loc;
-  const p = $('tPhoto'); p.dataset.type = rep.type; delete p.dataset.fb; p.src = photoOf(rep);
+  $('tPhoto').src = photoOf(rep);
   refreshCluster(rep); setStatusUI(rep.status);
   $('trackCard').scrollIntoView({behavior:'smooth', block:'nearest'});
 }
@@ -392,14 +406,14 @@ function renderAdmin() {
   sortData();
   $('adminBody').innerHTML = reports.map(r => `
     <tr data-id="${esc(r.id)}" class="${fresh.has(r.id) ? 'flash' : ''}">
-      <td><img src="${esc(photoOf(r))}" data-type="${esc(r.type)}" alt="${esc(r.type)} photo"></td>
+      <td><img src="${esc(photoOf(r))}" alt="${esc(r.type)} photo"></td>
       <td><strong>${esc(r.id)}</strong>${newIds.has(r.id) ? '<span class="new-badge">NEW</span>' : ''}</td>
       <td>${esc(r.type)}</td><td>${esc(r.loc)}</td><td class="aff">${r.aff}</td>
       <td><select data-id="${esc(r.id)}" aria-label="Status for ${esc(r.id)}" class="s-${r.status.replace(' ','')}">
         ${STATUSES.map(s => `<option ${r.status === s ? 'selected' : ''}>${s}</option>`).join('')}
       </select></td></tr>`).join('');
   renderStats(); renderHeat(); updateDupHint();
-  if (role === 'admin' && fresh.size) {           
+  if (role === 'admin' && fresh.size) {            // flash new rows once, while the officer can see them
     const ids = [...fresh]; fresh.clear();
     const row = document.querySelector('tr[data-id="' + ids[ids.length - 1] + '"]');
     if (row) row.scrollIntoView({behavior:'smooth', block:'center'});
@@ -416,7 +430,7 @@ function changeStatus(sel) {
   if (trackedId === rep.id) { setStatusUI(rep.status); refreshCluster(rep); }
 }
 
-// ---------- HEATMAP ----------
+// ---------- HEATMAP (weighted by citizens affected, open issues only) ----------
 function renderHeat() {
   const cell = name => {
     const list = reports.filter(r => r.loc === name && r.status !== 'Resolved');
@@ -446,14 +460,32 @@ $('issueType').addEventListener('change', updateDupHint);
 $('locIn').addEventListener('change', updateDupHint);
 $('adminBody').addEventListener('change', e => { if (e.target.matches('select[data-id]')) changeStatus(e.target); });
 
-// CROSS-TAB SYNCING
+// Demo photo pickers (one real photo per issue type)
+document.querySelectorAll('input[data-phtype]').forEach(inp => inp.addEventListener('change', async () => {
+  const f = inp.files[0]; if (!f) return;
+  const type = inp.dataset.phtype;
+  const data = await downscale(f);
+  if (!data) { toast('Could not read that photo – please use a JPG or PNG.', true); inp.value = ''; return; }
+  typePhotos[type] = data;
+  if (saveTypePhotos()) { renderAdmin(); toast('✅ ' + type + ' photo saved'); }
+}));
+$('clearPhotos').addEventListener('click', () => {
+  typePhotos = {};
+  try { localStorage.removeItem(PHOTO_KEY); } catch (e) {}
+  document.querySelectorAll('input[data-phtype]').forEach(i => i.value = '');
+  renderAdmin(); toast('Demo photos removed');
+});
+
+// Keep two tabs of the same browser in sync (fires only for changes made in the OTHER tab)
 window.addEventListener('storage', e => {
+  if (e.key === PHOTO_KEY) { loadTypePhotos(); renderAdmin(); return; }
   if (e.key !== KEY) return;
   load(); renderAdmin();
   const r = trackedId && find(trackedId);
   if (r) { setStatusUI(r.status); refreshCluster(r); }
 });
 
+loadTypePhotos();
 load();
 renderAdmin();
 </script>
