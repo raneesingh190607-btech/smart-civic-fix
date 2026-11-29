@@ -195,21 +195,22 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const STATUSES = ['Pending','In Progress','Resolved'];
 const TYPES = ['Pothole','Garbage','Streetlight'];
 const LOCATIONS = ['Main Market','Bus Stand','Railway Station','School Zone','Residential','City Park','Hospital Road','Village Area'];
-const KEY = 'civicfix-v4';
+const KEY = 'civicfix-v5'; // Forced new key to clear old data
 
-// ---------- PHOTOS ----------
-// Set to 'true' if you put pothole.jpg, garbage.jpg, streetlight.jpg in the same folder
-const USE_LOCAL_PHOTOS = false; 
+// USING STABLE GOOGLE/UNSPLASH LINKS
+const IMAGES = {
+  Pothole: "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=400&q=80",
+  Garbage: "https://images.unsplash.com/photo-1530587191325-3db32d826c18?auto=format&fit=crop&w=400&q=80",
+  Streetlight: "https://images.unsplash.com/photo-1517594685743-2815fb7a0b25?auto=format&fit=crop&w=400&q=80"
+};
 
 const svgImg = e => 'data:image/svg+xml,' + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100"><rect width="100" height="100" fill="#cbd5e1"/>' +
   '<text x="50" y="68" font-size="52" text-anchor="middle">' + e + '</text></svg>');
 
 const FALLBACK = {Pothole: svgImg('🕳️'), Garbage: svgImg('🗑️'), Streetlight: svgImg('💡')};
-const LOCAL = {Pothole: 'pothole.jpg', Garbage: 'garbage.jpg', Streetlight: 'streetlight.jpg'};
-const photoOf = r => r.photo || (USE_LOCAL_PHOTOS ? LOCAL[r.type] : FALLBACK[r.type]);
+const photoOf = r => r.photo || IMAGES[r.type];
 
-// Fallback if local photo is missing
 document.addEventListener('error', e => {
   const img = e.target;
   if (img.tagName === 'IMG' && img.dataset.type && !img.dataset.fb) {
