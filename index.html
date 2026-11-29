@@ -55,7 +55,7 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--blue2);bor
 .pill.done{background:#d1fae5;color:#065f46}
 .bar{height:24px;background:#e2e8f0;border-radius:6px;margin-top:10px;overflow:hidden}
 .bar>div{height:100%;display:flex;align-items:center;justify-content:center;font-size:.78rem;font-weight:700;color:#fff;transition:width .4s,background .3s}
-.photo{max-width:100%;max-height:280px;object-fit:cover;border-radius:10px;border:2px solid var(--line);margin-top:8px}
+.photo{max-width:100%;max-height:280px;object-fit:cover;border-radius:10px;border:2px solid var(--line);margin-top:8px;background:#cbd5e1;display:block}
 .mapbox{height:180px;margin-top:8px;border-radius:10px;border:1px solid var(--line);background:#e5e7eb;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .mapbox::before{content:"";position:absolute;inset:0;background-image:linear-gradient(#d1d5db 1px,transparent 1px),linear-gradient(90deg,#d1d5db 1px,transparent 1px);background-size:30px 30px;opacity:.6}
 .pin{width:26px;height:26px;background:var(--red);border:4px solid #fff;border-radius:50%;position:relative;z-index:2;animation:pulse 1.6s infinite}
@@ -230,29 +230,54 @@ td select.s-Resolved{border-color:var(--grn);color:var(--grn)}
 <script>
 // ---------- GLOBAL STATE ----------
 let globalReportsData = [];
-let nextId = 1016, trackedId = null, toastTimer;
+let nextId = 1016;
+let trackedId = null;
+let toastTimer;
 const voted = new Set();
 const newIds = new Set();
 let flashQueue = [];
 
-const IMG = {
-  Pothole: "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=100&q=80",
-  Garbage: "https://images.unsplash.com/photo-1530587191325-3db32d826c18?auto=format&fit=crop&w=100&q=80",
-  Streetlight: "https://images.unsplash.com/photo-1507413245164-6160d8298b31?auto=format&fit=crop&w=100&q=80"
+// ---------- IMAGE FALLBACKS ----------
+const fallback = type => {
+  const colors = { Pothole: '#b45309', Garbage: '#166534', Streetlight: '#854d0e' };
+  const c = colors[type] || '#1d4ed8';
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">' +
+      '<rect width="100" height="100" fill="#dbeafe"/>' +
+      '<circle cx="50" cy="50" r="22" fill="' + c + '"/>' +
+      '<circle cx="50" cy="50" r="10" fill="#fff"/>' +
+    '</svg>';
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 };
-const EMOJI = { Pothole: '🕳️', Garbage: '🗑️', Streetlight: '💡' };
-const fallback = type => 'data:image/svg+xml,' + encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="#dbeafe"/>' +
-  '<text x="50" y="66" font-size="48" text-anchor="middle">' + (EMOJI[type] || '📍') + '</text></svg>');
 
+const IMG = {
+  Pothole:     "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=200&q=80",
+  Garbage:     "https://images.unsplash.com/photo-1530587191325-3db32d826c18?auto=format&fit=crop&w=200&q=80",
+  Streetlight: "https://images.unsplash.com/photo-1507413245164-6160d8298b31?auto=format&fit=crop&w=200&q=80"
+};
+
+// ---------- HELPERS ----------
 const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const findReport = id => globalReportsData.find(r => r.id === id);
 function sortData() { globalReportsData.sort((a, b) => b.aff - a.aff); }
+
 function normId(s) {
-  s = s.toUpperCase().replace(/[^A-Z0-9]/g, '');
-  if (/^\d+$/.test(s)) s = 'CF' + s;
-  return s.replace(/^CF(\d+)$/, 'CF-$1');
+  s = String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!s) return '';
+  let m = s.match(/^(\d+)$/);
+  if (m) return 'CF-' + m[1];
+  m = s.match(/^CF(\d+)$/);
+  if (m) return 'CF-' + m[1];
+  return s;
+}
+
+function safeImg(imgEl, url, type) {
+  imgEl.onerror = function () {
+    this.onerror = null;
+    this.src = fallback(type);
+  };
+  imgEl.src = url;
 }
 
 // ---------- MOCK DATA ----------
@@ -265,7 +290,9 @@ function normId(s) {
     ['CF-1013','Streetlight','School Zone',12],['CF-1014','Pothole','School Zone',9],
     ['CF-1015','Garbage','City Park',3]
   ];
-  mock.forEach(m => globalReportsData.push({id:m[0],type:m[1],loc:m[2],aff:m[3],status:'Pending',photo:IMG[m[1]]}));
+  mock.forEach(m => globalReportsData.push({
+    id: m[0], type: m[1], loc: m[2], aff: m[3], status: 'Pending', photo: IMG[m[1]]
+  }));
   sortData();
 })();
 
@@ -277,6 +304,7 @@ function login(role) {
   $('whoText').textContent = role === 'admin' ? '👮 Officer' : '👤 Citizen';
   switchTab(role);
 }
+
 function logout() {
   $('app').classList.add('hidden');
   $('who').classList.add('hidden');
@@ -286,25 +314,30 @@ function logout() {
   $('trackIn').value = '';
   trackedId = null;
 }
+
 function switchTab(tab) {
   const isC = tab === 'citizen';
   $('citizenView').classList.toggle('hidden', !isC);
   $('adminView').classList.toggle('hidden', isC);
   $('tabC').classList.toggle('active', isC);
   $('tabA').classList.toggle('active', !isC);
+
   if (!isC) {
     renderAdmin();
     if (flashQueue.length) {
-      const ids = flashQueue;
-      flashQueue = [];
-      const row = document.querySelector('tr[data-id="' + ids[ids.length - 1] + '"]');
-      if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const ids = flashQueue.slice();
+      const last = ids[ids.length - 1];
+      setTimeout(() => {
+        const row = document.querySelector('tr[data-id="' + last + '"]');
+        if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 60);
       setTimeout(() => {
         ids.forEach(id => {
           const r = document.querySelector('tr[data-id="' + id + '"]');
           if (r) r.classList.remove('flash');
         });
       }, 3000);
+      setTimeout(() => { flashQueue = []; }, 4000);
     }
   }
 }
@@ -317,11 +350,17 @@ function submitReport() {
   if (file) {
     const fr = new FileReader();
     fr.onload = () => addReport(type, loc, fr.result);
+    fr.onerror = () => addReport(type, loc, IMG[type]);
     fr.readAsDataURL(file);
-  } else addReport(type, loc, IMG[type]);
+  } else {
+    addReport(type, loc, IMG[type]);
+  }
 }
+
 function addReport(type, loc, photo) {
-  const rep = { id: 'CF-' + (nextId++), type, loc, photo, aff: 1, status: 'Pending' };
+  const id = 'CF-' + (nextId++);
+  if (findReport(id)) return;
+  const rep = { id, type, loc, photo, aff: 1, status: 'Pending' };
   globalReportsData.push(rep);
   sortData();
   newIds.add(rep.id);
@@ -330,15 +369,21 @@ function addReport(type, loc, photo) {
   $('trackErr').textContent = '';
   showTracking(rep);
   $('photoIn').value = '';
+  showToast('✅ Report submitted! Tracking ID: ' + rep.id);
+  setTimeout(() => {
+    newIds.delete(rep.id);
+    renderAdmin();
+  }, 8000);
 }
 
 // ---------- TRACK ----------
 function trackReport() {
-  const q = normId($('trackIn').value);
+  const raw = $('trackIn').value;
+  const q = normId(raw);
   if (!q) { $('trackErr').textContent = 'Please enter a Tracking ID.'; return; }
   const rep = findReport(q);
   if (!rep) {
-    $('trackErr').textContent = 'Tracking ID "' + q + '" not found. Please check and try again.';
+    $('trackErr').textContent = 'Tracking ID "' + raw.trim() + '" not found. Try CF-1001 … CF-1015.';
     $('trackCard').style.display = 'none';
     trackedId = null;
     return;
@@ -346,18 +391,18 @@ function trackReport() {
   $('trackErr').textContent = '';
   showTracking(rep);
 }
+
 function showTracking(rep) {
   trackedId = rep.id;
   $('trackCard').style.display = 'block';
   $('tId').textContent = rep.id;
   $('tIssue').textContent = rep.type + ' · ' + rep.loc;
-  const img = $('tPhoto');
-  img.onerror = () => { img.onerror = null; img.src = fallback(rep.type); };
-  img.src = rep.photo;
+  safeImg($('tPhoto'), rep.photo, rep.type);
   refreshCluster(rep);
   setStatusUI(rep.status);
   $('trackCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
+
 function refreshCluster(rep) {
   $('upCount').textContent = rep.aff;
   $('clusterTxt').innerHTML = rep.aff > 1
@@ -367,6 +412,7 @@ function refreshCluster(rep) {
   $('upBtn').disabled = done;
   $('upBtn').textContent = done ? '✅ You are counted' : "👆 I'm Affected Too";
 }
+
 function setStatusUI(status) {
   const pill = $('tStatus'), bar = $('tBar');
   pill.textContent = status;
@@ -377,6 +423,7 @@ function setStatusUI(status) {
   else { w = '100%'; bg = 'var(--grn)'; }
   bar.style.width = w; bar.style.background = bg; bar.textContent = status + ' (' + w + ')';
 }
+
 function upvote() {
   const rep = findReport(trackedId);
   if (!rep || voted.has(rep.id)) return;
@@ -390,35 +437,48 @@ function upvote() {
 // ---------- ADMIN ----------
 function renderStats() {
   const c = s => globalReportsData.filter(r => r.status === s).length;
-  $('stats').innerHTML =
-    `<div class="stat"><b>${globalReportsData.length}</b><span>Total reports</span></div>` +
-    `<div class="stat"><b>${c('Pending')}</b><span>Pending</span></div>` +
-    `<div class="stat"><b>${c('In Progress')}</b><span>In progress</span></div>` +
-    `<div class="stat"><b>${c('Resolved')}</b><span>Resolved</span></div>`;
+  const el = $('stats');
+  if (!el) return;
+  el.innerHTML =
+    '<div class="stat"><b>' + globalReportsData.length + '</b><span>Total reports</span></div>' +
+    '<div class="stat"><b>' + c('Pending') + '</b><span>Pending</span></div>' +
+    '<div class="stat"><b>' + c('In Progress') + '</b><span>In progress</span></div>' +
+    '<div class="stat"><b>' + c('Resolved') + '</b><span>Resolved</span></div>';
 }
+
 function renderAdmin() {
+  const body = $('adminBody');
+  if (!body) return;
   sortData();
-  $('adminBody').innerHTML = globalReportsData.map(r => `
-    <tr data-id="${esc(r.id)}" class="${flashQueue.includes(r.id) ? 'flash' : ''}">
-      <td><img src="${esc(r.photo)}" alt="" onerror="this.onerror=null;this.src='${fallback(r.type)}'"></td>
-      <td><strong>${esc(r.id)}</strong>${newIds.has(r.id) ? '<span class="new-badge">NEW</span>' : ''}</td>
-      <td>${esc(r.type)}</td>
-      <td>${esc(r.loc)}</td>
-      <td class="aff">${r.aff}</td>
-      <td>
-        <select aria-label="Status for ${esc(r.id)}" class="s-${r.status.replace(' ','')}" onchange="changeStatus('${esc(r.id)}', this)">
-          ${['Pending','In Progress','Resolved'].map(s => `<option ${r.status === s ? 'selected' : ''}>${s}</option>`).join('')}
-        </select>
-      </td>
-    </tr>`).join('');
+  body.innerHTML = globalReportsData.map(r => {
+    const isNew = newIds.has(r.id);
+    const isFlash = flashQueue.includes(r.id);
+    const statusClass = 's-' + r.status.replace(/\s/g, '');
+    return '<tr data-id="' + esc(r.id) + '" class="' + (isFlash ? 'flash' : '') + '">' +
+      '<td><img alt="" src="' + esc(r.photo) + '" ' +
+        'onerror="this.onerror=null;this.src=\'' + fallback(r.type) + '\'"></td>' +
+      '<td><strong>' + esc(r.id) + '</strong>' +
+        (isNew ? '<span class="new-badge">NEW</span>' : '') + '</td>' +
+      '<td>' + esc(r.type) + '</td>' +
+      '<td>' + esc(r.loc) + '</td>' +
+      '<td class="aff">' + r.aff + '</td>' +
+      '<td><select aria-label="Status for ' + esc(r.id) + '" class="' + statusClass + '" ' +
+        'onchange="changeStatus(\'' + esc(r.id) + '\', this)">' +
+        ['Pending','In Progress','Resolved'].map(s =>
+          '<option ' + (r.status === s ? 'selected' : '') + '>' + s + '</option>'
+        ).join('') +
+      '</select></td>' +
+    '</tr>';
+  }).join('');
   renderStats();
   renderHeat();
 }
+
 function changeStatus(id, sel) {
   const rep = findReport(id);
   if (!rep) return;
   rep.status = sel.value;
-  sel.className = 's-' + rep.status.replace(' ', '');
+  sel.className = 's-' + rep.status.replace(/\s/g, '');
   if (newIds.delete(id)) {
     const b = sel.closest('tr').querySelector('.new-badge');
     if (b) b.remove();
@@ -426,10 +486,13 @@ function changeStatus(id, sel) {
   showToast('📱 SMS Alert Sent! Issue ' + id + ' updated to: ' + rep.status);
   if (trackedId === id) setStatusUI(rep.status);
   renderStats();
+  renderHeat();
 }
 
-// ---------- HEATMAP (partial matching) ----------
+// ---------- HEATMAP ----------
 function renderHeat() {
+  const grid = $('heatGrid');
+  if (!grid) return;
   const areas = [
     ['Main Market', 'main market'],
     ['Bus Stand', 'bus stand'],
@@ -445,21 +508,21 @@ function renderHeat() {
     const list = globalReportsData.filter(r => r.loc.toLowerCase().includes(a[1]));
     const count = list.length;
     const tot = list.reduce((s, r) => s + r.aff, 0);
-
     let level = 'lo', label = 'Low';
     if (count >= 4) { level = 'hi'; label = 'High'; }
     else if (count >= 2) { level = 'md'; label = 'Medium'; }
-
-    return `<div class="hc ${level}">${a[0]}<small>${label} · ${count} reports · ${tot} affected</small></div>`;
+    return '<div class="hc ' + level + '">' + a[0] +
+      '<small>' + label + ' · ' + count + ' reports · ' + tot + ' affected</small></div>';
   };
 
-  $('heatGrid').innerHTML =
+  grid.innerHTML =
     areas.slice(0, 3).map(cell).join('') +
     '<div class="road">MG ROAD</div>' +
     areas.slice(3, 6).map(cell).join('') +
     '<div class="road">CITY CENTRE</div>' +
     areas.slice(6).map(cell).join('');
 }
+
 function toggleHeat() {
   const h = $('heatWrap');
   const show = h.style.display !== 'block';
@@ -474,7 +537,7 @@ function showToast(msg) {
   t.style.display = 'block';
   t.style.animation = 'none'; void t.offsetWidth; t.style.animation = 'slide .3s ease-out';
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.style.display = 'none', 3500);
+  toastTimer = setTimeout(() => { t.style.display = 'none'; }, 3500);
 }
 </script>
 </body>
