@@ -231,11 +231,10 @@ td select.s-Resolved{border-color:var(--grn);color:var(--grn)}
 // ---------- GLOBAL STATE ----------
 let globalReportsData = [];
 let nextId = 1016, trackedId = null, toastTimer;
-const voted = new Set();      
-const newIds = new Set();     
-let flashQueue = [];          
+const voted = new Set();
+const newIds = new Set();
+let flashQueue = [];
 
-// UPDATED: Replaced broken Unsplash streetlight link with a reliable image URL
 const IMG = {
   Pothole: "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=100&q=80",
   Garbage: "https://images.unsplash.com/photo-1530587191325-3db32d826c18?auto=format&fit=crop&w=100&q=80",
@@ -250,7 +249,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const findReport = id => globalReportsData.find(r => r.id === id);
 function sortData() { globalReportsData.sort((a, b) => b.aff - a.aff); }
-function normId(s) {                       
+function normId(s) {
   s = s.toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (/^\d+$/.test(s)) s = 'CF' + s;
   return s.replace(/^CF(\d+)$/, 'CF-$1');
@@ -294,10 +293,10 @@ function switchTab(tab) {
   $('tabC').classList.toggle('active', isC);
   $('tabA').classList.toggle('active', !isC);
   if (!isC) {
-    renderAdmin();                                 
+    renderAdmin();
     if (flashQueue.length) {
       const ids = flashQueue;
-      flashQueue = [];                             
+      flashQueue = [];
       const row = document.querySelector('tr[data-id="' + ids[ids.length - 1] + '"]');
       if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
       setTimeout(() => {
@@ -315,7 +314,7 @@ function submitReport() {
   const type = $('issueType').value;
   const loc = $('locIn').value.trim() || 'Unknown';
   const file = $('photoIn').files[0];
-  if (file) {                                      
+  if (file) {
     const fr = new FileReader();
     fr.onload = () => addReport(type, loc, fr.result);
     fr.readAsDataURL(file);
@@ -416,11 +415,11 @@ function renderAdmin() {
   renderHeat();
 }
 function changeStatus(id, sel) {
-  const rep = findReport(id);                      
+  const rep = findReport(id);
   if (!rep) return;
   rep.status = sel.value;
-  sel.className = 's-' + rep.status.replace(' ', '');   
-  if (newIds.delete(id)) {                         
+  sel.className = 's-' + rep.status.replace(' ', '');
+  if (newIds.delete(id)) {
     const b = sel.closest('tr').querySelector('.new-badge');
     if (b) b.remove();
   }
@@ -429,7 +428,7 @@ function changeStatus(id, sel) {
   renderStats();
 }
 
-// ---------- FIXED HEATMAP (Partial Matching) ----------
+// ---------- HEATMAP (partial matching) ----------
 function renderHeat() {
   const areas = [
     ['Main Market', 'main market'],
@@ -443,7 +442,6 @@ function renderHeat() {
   ];
 
   const cell = a => {
-    // Partial match, so "Railway Station" matches key "railway"
     const list = globalReportsData.filter(r => r.loc.toLowerCase().includes(a[1]));
     const count = list.length;
     const tot = list.reduce((s, r) => s + r.aff, 0);
@@ -466,4 +464,18 @@ function toggleHeat() {
   const h = $('heatWrap');
   const show = h.style.display !== 'block';
   h.style.display = show ? 'block' : 'none';
-  $('heatBtn').textContent = show ? '🔥 Hide Area Hotspot Heatmap' : '
+  $('heatBtn').textContent = show ? '🔥 Hide Area Hotspot Heatmap' : '🔥 View Area Hotspot Heatmap';
+}
+
+// ---------- TOAST ----------
+function showToast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  t.style.animation = 'none'; void t.offsetWidth; t.style.animation = 'slide .3s ease-out';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.style.display = 'none', 3500);
+}
+</script>
+</body>
+</html>
