@@ -476,4 +476,8 @@ function showToast(msg) {
   t.style.display = 'block';
   t.style.animation = 'none'; void t.offsetWidth; t.style.animation = '';   
   clearTimeout(toastTimer);
- 
+  toastTimer = setTimeout(() => { t.style.display = 'none'; }, 4000);
+}
+</script>
+</body>
+</html
