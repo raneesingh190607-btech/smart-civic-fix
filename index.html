@@ -184,16 +184,16 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const STATUSES = ['Pending','In Progress','Resolved'];
 const LOCATIONS = ['Main Market','Bus Stand','Railway Station','School Zone','Residential','City Park','Hospital Road','Village Area'];
-const EMOJI = {Pothole:'🕳️', Garbage:'🗑️', Streetlight:'💡'};
-const KEY = 'civicfix-v2';
+const KEY = 'civicfix-v3';
 
-// RELIABLE IMAGES
+// RELIABLE IMAGE LINKS + EMOJI FALLBACK
 const IMAGES = {
-  'Pothole': 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/Pothole_in_Kolkata.jpg/320px-Pothole_in_Kolkata.jpg',
-  'Garbage': 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0d/Garbage_dump_in_India.jpg/320px-Garbage_dump_in_India.jpg',
-  'Streetlight': 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1f/Street_light_in_India.jpg/320px-Street_light_in_India.jpg'
+  'Pothole': 'https://images.unsplash.com/photo-1599839619722-39751411ea63?auto=format&fit=crop&w=400&q=80',
+  'Garbage': 'https://images.unsplash.com/photo-1526951521990-620dc14c214b?auto=format&fit=crop&w=400&q=80',
+  'Streetlight': 'https://images.unsplash.com/photo-1541886988017-73a7c2ebf5e5?auto=format&fit=crop&w=400&q=80'
 };
 
+const EMOJI = {Pothole:'🕳️', Garbage:'🗑️', Streetlight:'💡'};
 const placeholder = type => 'data:image/svg+xml,' + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="#dbeafe"/><text x="100" y="130" font-size="90" text-anchor="middle">' + (EMOJI[type] || '📍') + '</text></svg>');
 
@@ -219,8 +219,7 @@ function load() {
   seed();
 }
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify({reports, voted:[...voted], nextId})); }
-  catch (e) { /* storage full/unavailable */ }
+  try { localStorage.setItem(KEY, JSON.stringify({reports, voted:[...voted], nextId})); } catch (e) {}
 }
 const find = id => reports.find(r => r.id === id);
 const sortData = () => reports.sort((a, b) => b.aff - a.aff);
@@ -307,7 +306,12 @@ function showTracking(rep) {
   $('trackCard').style.display = 'block';
   $('tId').textContent = rep.id;
   $('tIssue').textContent = rep.type + ' · ' + rep.loc;
-  $('tPhoto').src = photoOf(rep);
+  
+  // Image Fallback Logic for the big photo
+  const img = $('tPhoto');
+  img.onerror = () => { img.onerror = null; img.src = placeholder(rep.type); };
+  img.src = photoOf(rep);
+  
   refreshCluster(rep); setStatusUI(rep.status);
   $('trackCard').scrollIntoView({behavior:'smooth', block:'nearest'});
 }
@@ -344,7 +348,7 @@ function renderAdmin() {
   sortData();
   $('adminBody').innerHTML = reports.map(r => `
     <tr data-id="${esc(r.id)}" class="${fresh.has(r.id) ? 'flash' : ''}">
-      <td><img src="${esc(photoOf(r))}" alt="${esc(r.type)} photo"></td>
+      <td><img src="${esc(photoOf(r))}" alt="${esc(r.type)}" onerror="this.onerror=null;this.src='${placeholder(r.type)}'"></td>
       <td><strong>${esc(r.id)}</strong>${newIds.has(r.id) ? '<span class="new-badge">NEW</span>' : ''}</td>
       <td>${esc(r.type)}</td><td>${esc(r.loc)}</td><td class="aff">${r.aff}</td>
       <td><select data-id="${esc(r.id)}" aria-label="Status for ${esc(r.id)}" class="s-${r.status.replace(' ','')}">
