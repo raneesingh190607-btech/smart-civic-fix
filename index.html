@@ -198,17 +198,18 @@ const LOCATIONS = ['Main Market','Bus Stand','Railway Station','School Zone','Re
 const KEY = 'civicfix-v4';
 
 // ---------- PHOTOS ----------
-// Built-in icons work offline. To use your own photos for the demo reports, put
-// pothole.jpg, garbage.jpg and streetlight.jpg next to this file and set USE_LOCAL_PHOTOS = true.
-const USE_LOCAL_PHOTOS = false;
+// Set to 'true' if you put pothole.jpg, garbage.jpg, streetlight.jpg in the same folder
+const USE_LOCAL_PHOTOS = false; 
+
 const svgImg = e => 'data:image/svg+xml,' + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100"><rect width="100" height="100" fill="#cbd5e1"/>' +
   '<text x="50" y="68" font-size="52" text-anchor="middle">' + e + '</text></svg>');
+
 const FALLBACK = {Pothole: svgImg('🕳️'), Garbage: svgImg('🗑️'), Streetlight: svgImg('💡')};
 const LOCAL = {Pothole: 'pothole.jpg', Garbage: 'garbage.jpg', Streetlight: 'streetlight.jpg'};
 const photoOf = r => r.photo || (USE_LOCAL_PHOTOS ? LOCAL[r.type] : FALLBACK[r.type]);
 
-// If a local photo file is missing, fall back to the icon
+// Fallback if local photo is missing
 document.addEventListener('error', e => {
   const img = e.target;
   if (img.tagName === 'IMG' && img.dataset.type && !img.dataset.fb) {
@@ -257,12 +258,12 @@ function normId(s) {
 }
 function toast(msg, warn) {
   const t = $('toast');
-  if (!warn && t.className === 'warn' && t.style.display === 'block') return;   // don't hide a warning
+  if (!warn && t.className === 'warn' && t.style.display === 'block') return;   
   t.textContent = msg; t.className = warn ? 'warn' : ''; t.style.display = 'block';
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.display = 'none', 3500);
 }
 
-// ---------- LOGIN (role-based views) ----------
+// ---------- LOGIN ----------
 function login(r) {
   role = r;
   $('loginBox').classList.add('hidden');
@@ -281,7 +282,7 @@ function logout() {
 }
 
 // ---------- SUBMIT ----------
-function downscale(file) {            // shrink photos; give up after 8s so the UI never hangs
+function downscale(file) {            
   const work = new Promise(res => {
     const fr = new FileReader();
     fr.onerror = () => res(null);
@@ -397,7 +398,7 @@ function renderAdmin() {
         ${STATUSES.map(s => `<option ${r.status === s ? 'selected' : ''}>${s}</option>`).join('')}
       </select></td></tr>`).join('');
   renderStats(); renderHeat(); updateDupHint();
-  if (role === 'admin' && fresh.size) {            // flash new rows once, while the officer can see them
+  if (role === 'admin' && fresh.size) {           
     const ids = [...fresh]; fresh.clear();
     const row = document.querySelector('tr[data-id="' + ids[ids.length - 1] + '"]');
     if (row) row.scrollIntoView({behavior:'smooth', block:'center'});
@@ -414,7 +415,7 @@ function changeStatus(sel) {
   if (trackedId === rep.id) { setStatusUI(rep.status); refreshCluster(rep); }
 }
 
-// ---------- HEATMAP (weighted by citizens affected, open issues only) ----------
+// ---------- HEATMAP ----------
 function renderHeat() {
   const cell = name => {
     const list = reports.filter(r => r.loc === name && r.status !== 'Resolved');
@@ -444,7 +445,7 @@ $('issueType').addEventListener('change', updateDupHint);
 $('locIn').addEventListener('change', updateDupHint);
 $('adminBody').addEventListener('change', e => { if (e.target.matches('select[data-id]')) changeStatus(e.target); });
 
-// Keep two tabs of the same browser in sync (fires only for changes made in the OTHER tab)
+// CROSS-TAB SYNCING
 window.addEventListener('storage', e => {
   if (e.key !== KEY) return;
   load(); renderAdmin();
