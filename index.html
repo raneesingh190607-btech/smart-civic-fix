@@ -23,8 +23,9 @@ header{background:linear-gradient(120deg,var(--navy),var(--blue));color:#fff;pad
 #loginBox h2{margin-bottom:8px;color:var(--navy)}
 #loginBox p{color:var(--mut);margin-bottom:22px;font-size:.95rem}
 .btn{display:block;width:100%;padding:13px;border:none;border-radius:8px;font-size:1rem;font-weight:600;cursor:pointer;transition:.2s}
+.btn:disabled{opacity:.6;cursor:default}
 .btn.primary{background:var(--blue);color:#fff;margin-bottom:10px}
-.btn.primary:hover{background:#1539a8}
+.btn.primary:hover:not(:disabled){background:#1539a8}
 .btn.dark{background:var(--navy);color:#fff}
 .btn.sm{width:auto;padding:9px 16px;font-size:.88rem}
 .btn.go{background:var(--blue);color:#fff;width:auto;padding:11px 22px}
@@ -38,6 +39,7 @@ input:focus,select:focus,button:focus-visible{outline:2px solid #3b82f6}
 .row{display:flex;gap:10px;align-items:flex-end}
 .row input{flex:1}
 .err{color:var(--red);font-size:.88rem;margin-top:10px;font-weight:600}
+#dupHint{color:#92400e;font-size:.85rem;margin:8px 0 0;min-height:1.2em}
 #trackCard{display:none;border-top-color:var(--grn)}
 .idline{font-size:1.1rem;margin-bottom:8px}
 .idline strong{color:var(--blue)}
@@ -48,7 +50,7 @@ input:focus,select:focus,button:focus-visible{outline:2px solid #3b82f6}
 .pill.gray{background:#e2e8f0;color:#475569}
 .bar{height:24px;background:var(--line);border-radius:6px;margin-top:10px;overflow:hidden}
 .bar>div{height:100%;display:flex;align-items:center;justify-content:center;font-size:.78rem;font-weight:700;color:#fff;transition:width .4s,background .3s}
-.photo{max-width:100%;max-height:280px;object-fit:cover;border-radius:10px;border:2px solid var(--line);margin-top:8px; background:#e2e8f0;}
+.photo{width:220px;height:220px;max-width:100%;object-fit:cover;border-radius:10px;border:2px solid var(--line);margin-top:8px;background:#e2e8f0}
 .cluster{border-left:6px solid var(--yel);background:#fffbeb;padding:16px;border-radius:8px;margin-top:18px}
 .cluster p{font-size:.92rem;margin-bottom:10px}
 .upvote{background:var(--yel);color:#422006;border:none;padding:10px 18px;border-radius:8px;font-weight:700;cursor:pointer}
@@ -82,6 +84,7 @@ td select.s-Resolved{border-color:var(--grn);color:var(--grn)}
 .legend{display:flex;gap:16px;margin-top:12px;font-size:.82rem;color:#94a3b8;flex-wrap:wrap}
 .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px}
 #toast{position:fixed;top:22px;right:22px;max-width:320px;background:var(--grn);color:#fff;padding:16px 20px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.2);display:none;z-index:9999;font-weight:600;font-size:.92rem}
+#toast.warn{background:#b45309}
 @media(max-width:700px){.heat-grid{grid-template-columns:repeat(2,1fr)}.brand h1{font-size:1.6rem}.row{flex-direction:column;align-items:stretch}table{font-size:.78rem}}
 </style>
 </head>
@@ -150,10 +153,17 @@ td select.s-Resolved{border-color:var(--grn);color:var(--grn)}
         <option value="Garbage">🗑️ Garbage</option>
         <option value="Streetlight">💡 Broken Streetlight</option>
       </select>
-      <label for="photoIn">Photo Proof (Upload your own!)</label>
+      <label for="photoIn">Photo Proof (optional – upload your own)</label>
       <input type="file" id="photoIn" accept="image/*">
       <label for="locIn">Location</label>
       <select id="locIn"></select>
+
+      <label style="display:flex;gap:8px;align-items:center;font-weight:500;margin-top:14px">
+        <input type="checkbox" id="joinDup" style="width:auto">
+        Join an existing similar open report instead of filing a new one (your photo isn’t used when joining)
+      </label>
+      <p id="dupHint" role="status"></p>
+
       <button class="btn primary" style="margin-top:14px" id="submitBtn">Submit Report</button>
     </div>
   </section>
@@ -183,17 +193,29 @@ td select.s-Resolved{border-color:var(--grn);color:var(--grn)}
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const STATUSES = ['Pending','In Progress','Resolved'];
+const TYPES = ['Pothole','Garbage','Streetlight'];
 const LOCATIONS = ['Main Market','Bus Stand','Railway Station','School Zone','Residential','City Park','Hospital Road','Village Area'];
-const KEY = 'civicfix-final';
+const KEY = 'civicfix-v4';
 
-// INLINE BASE64 IMAGES (WILL NEVER FAIL TO LOAD)
-const IMAGES = {
-  'Pothole': 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><rect width="100" height="100" fill="%23cbd5e1"/><path d="M20 50 Q 50 80 80 50 Q 50 20 20 50" fill="%23475569"/><text x="50" y="60" font-size="30" text-anchor="middle" fill="%23fff">🕳️</text></svg>',
-  'Garbage': 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><rect width="100" height="100" fill="%23cbd5e1"/><rect x="30" y="40" width="40" height="40" rx="5" fill="%23475569"/><text x="50" y="65" font-size="30" text-anchor="middle" fill="%23fff">🗑️</text></svg>',
-  'Streetlight': 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><rect width="100" height="100" fill="%23cbd5e1"/><path d="M50 20 L50 80 M40 80 L60 80" stroke="%23475569" stroke-width="8"/><text x="50" y="55" font-size="30" text-anchor="middle" fill="%23fff">💡</text></svg>'
-};
+// ---------- PHOTOS ----------
+// Built-in icons work offline. To use your own photos for the demo reports, put
+// pothole.jpg, garbage.jpg and streetlight.jpg next to this file and set USE_LOCAL_PHOTOS = true.
+const USE_LOCAL_PHOTOS = false;
+const svgImg = e => 'data:image/svg+xml,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100"><rect width="100" height="100" fill="#cbd5e1"/>' +
+  '<text x="50" y="68" font-size="52" text-anchor="middle">' + e + '</text></svg>');
+const FALLBACK = {Pothole: svgImg('🕳️'), Garbage: svgImg('🗑️'), Streetlight: svgImg('💡')};
+const LOCAL = {Pothole: 'pothole.jpg', Garbage: 'garbage.jpg', Streetlight: 'streetlight.jpg'};
+const photoOf = r => r.photo || (USE_LOCAL_PHOTOS ? LOCAL[r.type] : FALLBACK[r.type]);
 
-const photoOf = r => r.photo || IMAGES[r.type];
+// If a local photo file is missing, fall back to the icon
+document.addEventListener('error', e => {
+  const img = e.target;
+  if (img.tagName === 'IMG' && img.dataset.type && !img.dataset.fb) {
+    img.dataset.fb = '1';
+    img.src = FALLBACK[img.dataset.type];
+  }
+}, true);
 
 // ---------- STATE ----------
 let reports = [], voted = new Set(), nextId = 1016, trackedId = null, role = null, toastTimer;
@@ -201,8 +223,9 @@ const fresh = new Set(), newIds = new Set();
 
 function seed() {
   [['CF-1001','Pothole','Main Market',45],['CF-1002','Garbage','Main Market',32],['CF-1003','Streetlight','Main Market',28],
-   ['CF-1004','Pothole','Main Market',51],['CF-1005','Garbage','Main Market',19],['CF-1006','Pothole','Bus Stand',38],
-   ['CF-1007','Garbage','Bus Stand',44],['CF-1008','Streetlight','Bus Stand',22],['CF-1009','Pothole','Bus Stand',35],
+   ['CF-1004','Pothole','Residential',51],['CF-1005','Garbage','Residential',19],
+   ['CF-1006','Pothole','Bus Stand',38],['CF-1007','Garbage','Bus Stand',44],['CF-1008','Streetlight','Bus Stand',22],
+   ['CF-1009','Pothole','Hospital Road',35],
    ['CF-1010','Pothole','Railway Station',29],['CF-1011','Garbage','Railway Station',40],['CF-1012','Streetlight','Railway Station',17],
    ['CF-1013','Streetlight','School Zone',12],['CF-1014','Pothole','School Zone',9],['CF-1015','Garbage','City Park',3]]
   .forEach(m => reports.push({id:m[0], type:m[1], loc:m[2], aff:m[3], status:'Pending', photo:null}));
@@ -210,27 +233,36 @@ function seed() {
 function load() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (d && Array.isArray(d.reports)) { reports = d.reports; voted = new Set(d.voted || []); nextId = d.nextId || 1016; return; }
+    if (d && Array.isArray(d.reports)) {
+      reports = d.reports.filter(r => r && typeof r.id === 'string' && STATUSES.includes(r.status) &&
+        TYPES.includes(r.type) && LOCATIONS.includes(r.loc) && Number.isFinite(r.aff));
+      voted = new Set(d.voted || []);
+      nextId = d.nextId || 1016;
+      if (reports.length) return;
+    }
   } catch (e) {}
-  seed();
+  reports = []; seed();
 }
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify({reports, voted:[...voted], nextId})); } catch (e) {}
+  try { localStorage.setItem(KEY, JSON.stringify({reports, voted:[...voted], nextId})); }
+  catch (e) { setTimeout(() => toast('⚠️ Not saved (browser storage full or blocked).', true), 0); }
 }
 const find = id => reports.find(r => r.id === id);
-const sortData = () => reports.sort((a, b) => b.aff - a.aff);
+const sortData = () => reports.sort((a, b) => b.aff - a.aff || b.id.localeCompare(a.id));
 function normId(s) {
   s = s.toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (/^\d+$/.test(s)) s = 'CF' + s;
   const m = s.match(/^CF(\d+)$/);
   return m ? 'CF-' + m[1] : '';
 }
-function toast(msg) {
-  const t = $('toast'); t.textContent = msg; t.style.display = 'block';
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.display = 'none', 3200);
+function toast(msg, warn) {
+  const t = $('toast');
+  if (!warn && t.className === 'warn' && t.style.display === 'block') return;   // don't hide a warning
+  t.textContent = msg; t.className = warn ? 'warn' : ''; t.style.display = 'block';
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.display = 'none', 3500);
 }
 
-// ---------- LOGIN ----------
+// ---------- LOGIN (role-based views) ----------
 function login(r) {
   role = r;
   $('loginBox').classList.add('hidden');
@@ -249,41 +281,60 @@ function logout() {
 }
 
 // ---------- SUBMIT ----------
-function downscale(file) {            
-  return new Promise(res => {
+function downscale(file) {            // shrink photos; give up after 8s so the UI never hangs
+  const work = new Promise(res => {
     const fr = new FileReader();
     fr.onerror = () => res(null);
     fr.onload = () => {
       const img = new Image();
       img.onerror = () => res(null);
       img.onload = () => {
-        const k = Math.min(1, 600 / Math.max(img.width, img.height));
-        const c = document.createElement('canvas');
-        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        res(c.toDataURL('image/jpeg', 0.7));
+        try {
+          const k = Math.min(1, 600 / Math.max(img.width, img.height));
+          const c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(img.width * k));
+          c.height = Math.max(1, Math.round(img.height * k));
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          res(c.toDataURL('image/jpeg', 0.7));
+        } catch (e) { res(null); }
       };
       img.src = fr.result;
     };
     fr.readAsDataURL(file);
   });
+  const timeout = new Promise(res => setTimeout(() => res(null), 8000));
+  return Promise.race([work, timeout]);
+}
+function similarOpen() {
+  return reports.find(r => r.type === $('issueType').value && r.loc === $('locIn').value && r.status !== 'Resolved');
+}
+function updateDupHint() {
+  const d = similarOpen();
+  $('dupHint').textContent = d ? 'A similar open report exists: ' + d.id + ' (' + d.aff + ' affected). Tick the box above to join it instead.' : '';
 }
 async function submitReport() {
-  const type = $('issueType').value, loc = $('locIn').value;
-  const dup = reports.find(r => r.type === type && r.loc === loc && r.status !== 'Resolved');
-  if (dup) {                          
-    if (!voted.has(dup.id)) { voted.add(dup.id); dup.aff++; }
-    toast('Similar report already exists – you were added to ' + dup.id);
-    save(); renderAdmin(); showTracking(dup); return;
-  }
-  const file = $('photoIn').files[0];
-  const photo = file ? await downscale(file) : null;
-  const rep = {id:'CF-' + (nextId++), type, loc, photo, aff:1, status:'Pending'};
-  voted.add(rep.id);                  
-  reports.push(rep); newIds.add(rep.id); fresh.add(rep.id);
-  $('photoIn').value = '';
-  save(); renderAdmin(); showTracking(rep);
-  toast('Report submitted. Your Tracking ID is ' + rep.id);
+  const btn = $('submitBtn'); if (btn.disabled) return;
+  btn.disabled = true;
+  try {
+    const type = $('issueType').value, loc = $('locIn').value, file = $('photoIn').files[0];
+    const dup = similarOpen();
+    if (dup && $('joinDup').checked) {
+      const added = !voted.has(dup.id);
+      if (added) { voted.add(dup.id); dup.aff++; }
+      const skipped = file ? ' (your photo was not attached to the existing report)' : '';
+      $('photoIn').value = '';
+      save(); renderAdmin(); showTracking(dup);
+      toast((added ? 'You were added to ' + dup.id : 'You are already counted on ' + dup.id) + skipped);
+      return;
+    }
+    const photo = file ? await downscale(file) : null;
+    const note = file && !photo ? ' (photo could not be read – use JPG or PNG)' : '';
+    const rep = {id:'CF-' + (nextId++), type, loc, photo, aff:1, status:'Pending'};
+    voted.add(rep.id); reports.push(rep); newIds.add(rep.id); fresh.add(rep.id);
+    $('photoIn').value = '';
+    save(); renderAdmin(); showTracking(rep);
+    toast('Report submitted. Your Tracking ID is ' + rep.id + note);
+  } finally { btn.disabled = false; }
 }
 
 // ---------- TRACK ----------
@@ -302,7 +353,7 @@ function showTracking(rep) {
   $('trackCard').style.display = 'block';
   $('tId').textContent = rep.id;
   $('tIssue').textContent = rep.type + ' · ' + rep.loc;
-  $('tPhoto').src = photoOf(rep);
+  const p = $('tPhoto'); p.dataset.type = rep.type; delete p.dataset.fb; p.src = photoOf(rep);
   refreshCluster(rep); setStatusUI(rep.status);
   $('trackCard').scrollIntoView({behavior:'smooth', block:'nearest'});
 }
@@ -311,9 +362,9 @@ function refreshCluster(rep) {
   $('clusterTxt').innerHTML = rep.aff > 1
     ? '<strong>Cluster Alert!</strong> ' + rep.aff + ' citizens reported this ' + esc(rep.type) + ' issue.'
     : '<strong>New report.</strong> Others facing this issue can join it.';
-  const done = voted.has(rep.id);
-  $('upBtn').disabled = done;
-  $('upBtn').textContent = done ? '✅ You are counted' : '👆 I’m Affected Too';
+  const resolved = rep.status === 'Resolved', counted = voted.has(rep.id);
+  $('upBtn').disabled = resolved || counted;
+  $('upBtn').textContent = resolved ? 'Issue resolved' : counted ? '✅ You are counted' : '👆 I’m Affected Too';
 }
 function setStatusUI(status) {
   const cfg = {'Pending':['pend','25%','var(--red)'], 'In Progress':['prog','60%','#ca8a04'], 'Resolved':['done','100%','var(--grn)']}[status];
@@ -324,7 +375,7 @@ function setStatusUI(status) {
 }
 function upvote() {
   const rep = find(trackedId);
-  if (!rep || voted.has(rep.id)) return;
+  if (!rep || voted.has(rep.id) || rep.status === 'Resolved') return;
   voted.add(rep.id); rep.aff++;
   save(); refreshCluster(rep); renderAdmin();
 }
@@ -339,14 +390,14 @@ function renderAdmin() {
   sortData();
   $('adminBody').innerHTML = reports.map(r => `
     <tr data-id="${esc(r.id)}" class="${fresh.has(r.id) ? 'flash' : ''}">
-      <td><img src="${esc(photoOf(r))}" alt="${esc(r.type)}"></td>
+      <td><img src="${esc(photoOf(r))}" data-type="${esc(r.type)}" alt="${esc(r.type)} photo"></td>
       <td><strong>${esc(r.id)}</strong>${newIds.has(r.id) ? '<span class="new-badge">NEW</span>' : ''}</td>
       <td>${esc(r.type)}</td><td>${esc(r.loc)}</td><td class="aff">${r.aff}</td>
-      <td><select data-id="${esc(r.id)}" class="s-${r.status.replace(' ','')}">
+      <td><select data-id="${esc(r.id)}" aria-label="Status for ${esc(r.id)}" class="s-${r.status.replace(' ','')}">
         ${STATUSES.map(s => `<option ${r.status === s ? 'selected' : ''}>${s}</option>`).join('')}
       </select></td></tr>`).join('');
-  renderStats(); renderHeat();
-  if (role === 'admin' && fresh.size) {           
+  renderStats(); renderHeat(); updateDupHint();
+  if (role === 'admin' && fresh.size) {            // flash new rows once, while the officer can see them
     const ids = [...fresh]; fresh.clear();
     const row = document.querySelector('tr[data-id="' + ids[ids.length - 1] + '"]');
     if (row) row.scrollIntoView({behavior:'smooth', block:'center'});
@@ -358,12 +409,12 @@ function changeStatus(sel) {
   rep.status = sel.value;
   sel.className = 's-' + rep.status.replace(' ', '');
   if (newIds.delete(rep.id)) { const b = sel.closest('tr').querySelector('.new-badge'); if (b) b.remove(); }
-  save(); renderStats();
+  save(); renderStats(); renderHeat(); updateDupHint();
   toast('📱 (Simulated) SMS sent: ' + rep.id + ' is now ' + rep.status);
-  if (trackedId === rep.id) setStatusUI(rep.status);
+  if (trackedId === rep.id) { setStatusUI(rep.status); refreshCluster(rep); }
 }
 
-// ---------- FIXED HEATMAP ----------
+// ---------- HEATMAP (weighted by citizens affected, open issues only) ----------
 function renderHeat() {
   const cell = name => {
     const list = reports.filter(r => r.loc === name && r.status !== 'Resolved');
@@ -389,7 +440,17 @@ $('trackIn').addEventListener('keydown', e => { if (e.key === 'Enter') trackRepo
 $('upBtn').addEventListener('click', upvote);
 $('submitBtn').addEventListener('click', submitReport);
 $('heatBtn').addEventListener('click', toggleHeat);
+$('issueType').addEventListener('change', updateDupHint);
+$('locIn').addEventListener('change', updateDupHint);
 $('adminBody').addEventListener('change', e => { if (e.target.matches('select[data-id]')) changeStatus(e.target); });
+
+// Keep two tabs of the same browser in sync (fires only for changes made in the OTHER tab)
+window.addEventListener('storage', e => {
+  if (e.key !== KEY) return;
+  load(); renderAdmin();
+  const r = trackedId && find(trackedId);
+  if (r) { setStatusUI(r.status); refreshCluster(r); }
+});
 
 load();
 renderAdmin();
