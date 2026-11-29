@@ -87,7 +87,7 @@ td select.s-Resolved{border-color:var(--grn);color:var(--grn)}
 /* HEATMAP */
 #heatWrap{display:none;margin-bottom:20px;padding:18px;background:#0b1220;border-radius:12px}
 #heatWrap h4{color:#93c5fd;margin-bottom:14px;font-size:1.05rem}
-.heat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.heat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .hc{height:92px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:.9rem;text-align:center;padding:6px;border:1px solid rgba(255,255,255,.15)}
 .hc small{font-weight:500;font-size:.72rem;margin-top:4px;opacity:.95}
 .hc.hi{background:rgba(220,38,38,.85);box-shadow:0 0 22px rgba(220,38,38,.5)}
@@ -208,11 +208,10 @@ td select.s-Resolved{border-color:var(--grn);color:var(--grn)}
         <div class="stats" id="stats"></div>
         <button class="btn sm" id="heatBtn" style="background:var(--red);color:#fff;margin:12px 0 14px" onclick="toggleHeat()">🔥 View Area Hotspot Heatmap</button>
 
-        <!-- FIXED HEATMAP -->
         <div id="heatWrap">
           <h4>Live Issue Density Heatmap</h4>
           <div class="heat-grid" id="heatGrid"></div>
-          <div class="legend"><span><i style="background:#dc2626"></i>High (4+ reports)</span><span><i style="background:#eab308"></i>Medium (2-3 reports)</span><span><i style="background:#16a34a"></i>Low (0-1 reports)</span></div>
+          <div class="legend"><span><i style="background:#dc2626"></i>High</span><span><i style="background:#eab308"></i>Medium</span><span><i style="background:#16a34a"></i>Low</span></div>
         </div>
 
         <div class="tw">
@@ -232,9 +231,9 @@ td select.s-Resolved{border-color:var(--grn);color:var(--grn)}
 // ---------- GLOBAL STATE ----------
 let globalReportsData = [];
 let nextId = 1016, trackedId = null, toastTimer;
-const voted = new Set();      
-const newIds = new Set();     
-let flashQueue = [];          
+const voted = new Set();      // reports this citizen already joined
+const newIds = new Set();     // citizen-submitted reports the officer hasn't acted on (NEW badge)
+let flashQueue = [];          // reports to highlight ONCE
 
 const IMG = {
   Pothole: "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=100&q=80",
@@ -250,13 +249,13 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const findReport = id => globalReportsData.find(r => r.id === id);
 function sortData() { globalReportsData.sort((a, b) => b.aff - a.aff); }
-function normId(s) {                       
+function normId(s) {                       // "cf 1004", "cf-1004", "1004" -> "CF-1004"
   s = s.toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (/^\d+$/.test(s)) s = 'CF' + s;
   return s.replace(/^CF(\d+)$/, 'CF-$1');
 }
 
-// ---------- MOCK DATA ----------
+// ---------- MOCK DATA (Main Market 5, Bus Stand 4, Railway Station 3, School Zone 2, City Park 1) ----------
 (function loadMockData() {
   const mock = [
     ['CF-1001','Pothole','Main Market',45],['CF-1002','Garbage','Main Market',32],['CF-1003','Streetlight','Main Market',28],
@@ -294,10 +293,10 @@ function switchTab(tab) {
   $('tabC').classList.toggle('active', isC);
   $('tabA').classList.toggle('active', !isC);
   if (!isC) {
-    renderAdmin();                                 
+    renderAdmin();                                 // rows in flashQueue are built with the flash class
     if (flashQueue.length) {
       const ids = flashQueue;
-      flashQueue = [];                             
+      flashQueue = [];                             // flash only once
       const row = document.querySelector('tr[data-id="' + ids[ids.length - 1] + '"]');
       if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
       setTimeout(() => {
@@ -315,7 +314,7 @@ function submitReport() {
   const type = $('issueType').value;
   const loc = $('locIn').value.trim() || 'Unknown';
   const file = $('photoIn').files[0];
-  if (file) {                                      
+  if (file) {                                      // wait until the image is fully read
     const fr = new FileReader();
     fr.onload = () => addReport(type, loc, fr.result);
     fr.readAsDataURL(file);
@@ -416,11 +415,11 @@ function renderAdmin() {
   renderHeat();
 }
 function changeStatus(id, sel) {
-  const rep = findReport(id);                      
+  const rep = findReport(id);                      // updates ONLY this report's object
   if (!rep) return;
   rep.status = sel.value;
-  sel.className = 's-' + rep.status.replace(' ', '');   
-  if (newIds.delete(id)) {                         
+  sel.className = 's-' + rep.status.replace(' ', '');   // recolour in place, no table rebuild
+  if (newIds.delete(id)) {                         // officer acted on it: drop the NEW badge
     const b = sel.closest('tr').querySelector('.new-badge');
     if (b) b.remove();
   }
@@ -429,39 +428,22 @@ function changeStatus(id, sel) {
   renderStats();
 }
 
-// ---------- FIXED HEATMAP (Now correctly based on actual reports) ----------
+// ---------- HEATMAP (live counts from globalReportsData) ----------
 function renderHeat() {
   const areas = [
-    ['Main Market', 'main market'], 
-    ['Bus Stand', 'bus stand'], 
-    ['Railway Stn', 'railway'], 
-    ['School Zone', 'school'],
-    ['Residential', 'residential'], 
-    ['City Park', 'city park'], 
-    ['Hospital Rd', 'hospital'], 
-    ['Village Area', 'village']
+    ['Main Market','hi','main market'],['Bus Stand','hi','bus stand'],['Railway Stn','hi','railway'],['School Zone','md','school'],
+    ['Residential','md','residential'],['City Park','lo','city park'],['Hospital Rd','lo','hospital'],['Village Area','lo','village']
   ];
-  
+  const lv = { hi: 'High', md: 'Medium', lo: 'Low' };
   const cell = a => {
-    const list = globalReportsData.filter(r => r.loc.toLowerCase().includes(a[1]));
-    const count = list.length;
+    const list = globalReportsData.filter(r => r.loc.toLowerCase().includes(a[2]));
     const tot = list.reduce((s, r) => s + r.aff, 0);
-    
-    // DYNAMIC COLOR LOGIC
-    let level = 'lo';
-    let label = 'Low';
-    if (count >= 4) { level = 'hi'; label = 'High'; }
-    else if (count >= 2) { level = 'md'; label = 'Medium'; }
-    
-    return `<div class="hc ${level}">${a[0]}<small>${label} · ${count} reports · ${tot} affected</small></div>`;
+    return `<div class="hc ${a[1]}">${a[0]}<small>${lv[a[1]]} · ${list.length} reports · ${tot} affected</small></div>`;
   };
-  
   $('heatGrid').innerHTML =
-    areas.slice(0, 3).map(cell).join('') +
+    areas.slice(0, 4).map(cell).join('') +
     '<div class="road">MG ROAD</div>' +
-    areas.slice(3, 6).map(cell).join('') +
-    '<div class="road">CITY CENTRE</div>' +
-    areas.slice(6).map(cell).join('');
+    areas.slice(4).map(cell).join('');
 }
 function toggleHeat() {
   const h = $('heatWrap');
@@ -475,6 +457,10 @@ function showToast(msg) {
   const t = $('toast');
   t.textContent = msg;
   t.style.display = 'block';
-  t.style.animation = 'none'; void t.offsetWidth; t.style.animation = '';   
+  t.style.animation = 'none'; void t.offsetWidth; t.style.animation = '';   // replay slide-in
   clearTimeout(toastTimer);
-  toastTimer = setTimeout
+  toastTimer = setTimeout(() => { t.style.display = 'none'; }, 4000);
+}
+</script>
+</body>
+</html>
