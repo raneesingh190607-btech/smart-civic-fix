@@ -235,10 +235,11 @@ const voted = new Set();
 const newIds = new Set();     
 let flashQueue = [];          
 
+// UPDATED: Replaced broken Unsplash streetlight link with a reliable image URL
 const IMG = {
   Pothole: "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=100&q=80",
   Garbage: "https://images.unsplash.com/photo-1530587191325-3db32d826c18?auto=format&fit=crop&w=100&q=80",
-  Streetlight: "https://images.unsplash.com/photo-1517594685743-2815fb7a0b25?auto=format&fit=crop&w=100&q=80"
+  Streetlight: "https://images.unsplash.com/photo-1507413245164-6160d8298b31?auto=format&fit=crop&w=100&q=80"
 };
 const EMOJI = { Pothole: '🕳️', Garbage: '🗑️', Streetlight: '💡' };
 const fallback = type => 'data:image/svg+xml,' + encodeURIComponent(
@@ -465,18 +466,4 @@ function toggleHeat() {
   const h = $('heatWrap');
   const show = h.style.display !== 'block';
   h.style.display = show ? 'block' : 'none';
-  $('heatBtn').textContent = show ? '🔥 Hide Area Hotspot Heatmap' : '🔥 View Area Hotspot Heatmap';
-}
-
-// ---------- TOAST ----------
-function showToast(msg) {
-  const t = $('toast');
-  t.textContent = msg;
-  t.style.display = 'block';
-  t.style.animation = 'none'; void t.offsetWidth; t.style.animation = 'slide .3s ease-out';
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.style.display = 'none', 3500);
-}
-</script>
-</body>
-</html>
+  $('heatBtn').textContent = show ? '🔥 Hide Area Hotspot Heatmap' : '
