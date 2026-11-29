@@ -428,33 +428,32 @@ function changeStatus(id, sel) {
   renderStats();
 }
 
-// ---------- FIXED HEATMAP (Now correctly based on actual reports) ----------
+// ---------- FIXED HEATMAP (Partial Matching) ----------
 function renderHeat() {
   const areas = [
-    ['Main Market', 'main market'], 
-    ['Bus Stand', 'bus stand'], 
-    ['Railway Stn', 'railway'], 
+    ['Main Market', 'main market'],
+    ['Bus Stand', 'bus stand'],
+    ['Railway Stn', 'railway'],
     ['School Zone', 'school'],
-    ['Residential', 'residential'], 
-    ['City Park', 'city park'], 
-    ['Hospital Rd', 'hospital'], 
+    ['Residential', 'residential'],
+    ['City Park', 'city park'],
+    ['Hospital Rd', 'hospital'],
     ['Village Area', 'village']
   ];
-  
+
   const cell = a => {
+    // Partial match, so "Railway Station" matches key "railway"
     const list = globalReportsData.filter(r => r.loc.toLowerCase().includes(a[1]));
     const count = list.length;
     const tot = list.reduce((s, r) => s + r.aff, 0);
-    
-    // DYNAMIC COLOR LOGIC
-    let level = 'lo';
-    let label = 'Low';
+
+    let level = 'lo', label = 'Low';
     if (count >= 4) { level = 'hi'; label = 'High'; }
     else if (count >= 2) { level = 'md'; label = 'Medium'; }
-    
+
     return `<div class="hc ${level}">${a[0]}<small>${label} · ${count} reports · ${tot} affected</small></div>`;
   };
-  
+
   $('heatGrid').innerHTML =
     areas.slice(0, 3).map(cell).join('') +
     '<div class="road">MG ROAD</div>' +
@@ -474,10 +473,10 @@ function showToast(msg) {
   const t = $('toast');
   t.textContent = msg;
   t.style.display = 'block';
-  t.style.animation = 'none'; void t.offsetWidth; t.style.animation = '';   
+  t.style.animation = 'none'; void t.offsetWidth; t.style.animation = 'slide .3s ease-out';
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.style.display = 'none'; }, 4000);
+  toastTimer = setTimeout(() => t.style.display = 'none', 3500);
 }
 </script>
 </body>
-</html
+</html>
